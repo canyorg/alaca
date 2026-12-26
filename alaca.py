@@ -506,7 +506,7 @@ CSS_VARS = """
 
 def css_for(tok):
     tok = dict(tok, display='"Onest ExtraBold", "Onest", sans-serif' if i18n.lang == "ru" else
-               '"Bricolage Grotesque", "Adwaita Sans", "Cantarell", "Segoe UI", sans-serif')
+               '"Bricolage Grotesque", "Bricolage Grotesque 14pt", "Adwaita Sans", "Cantarell", "Segoe UI", sans-serif')
     s = CSS + (CSS_VARS if Gtk.get_minor_version() >= 16 else "")
     return re.sub(r"\$(\w+)", lambda m: tok[m[1]], s)
 
@@ -1505,7 +1505,6 @@ class App(Adw.Application):
         fonts = PangoCairo.FontMap.get_default()
         name = "Onest_800ExtraBold" if i18n.lang == "ru" else "BricolageGrotesque_700Bold"
         path = HERE / "fonts" / f"{name}.ttf"
-        # Only the one in use: on Windows a second file pushes out the first.
         if path.exists() and hasattr(fonts, "add_font_file"):
             try:
                 fonts.add_font_file(str(path))

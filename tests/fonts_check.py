@@ -17,7 +17,10 @@ for lang, want in (("en", "Bricolage"), ("ru", "Onest")):
     d.set_family(names)
     d.set_weight(Pango.Weight.BOLD)
     d.set_absolute_size(41 * Pango.SCALE)
-    got = fm.load_font(fm.create_context(), d).describe().to_string()
+    layout = Pango.Layout.new(fm.create_context())
+    layout.set_font_description(d)
+    layout.set_text("26 декабря" if lang == "ru" else "26 Aralık", -1)
+    got = layout.get_iter().get_run_readonly().item.analysis.font.describe().to_string()
     print("   loads:", got)
     bad += want not in got
 sys.exit(bad)
