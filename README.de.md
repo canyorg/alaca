@@ -1,0 +1,83 @@
+# Alaca
+
+[English](README.md) | [Türkçe](README.tr.md) | **Deutsch** | [Русский](README.ru.md)
+
+Eine Aufgabenliste, in der mit jeder erledigten Aufgabe die Sonne sinkt. Ist alles für heute geschafft, geht der Mond auf und im Haus das Licht an.
+
+![Heute, noch eine Aufgabe, alles erledigt](docs/de/day.png)
+
+## Was Alaca kann
+
+- **Einfach eintippen.** Aus `Freitag 18:30 Essen mit Jonas #freunde !` wird eine Aufgabe mit Datum, Uhrzeit, Tag und rotem Ausrufezeichen.
+- **Timer.** Rechtsklick auf eine Aufgabe und 10 Minuten, eine Stunde oder ein Ende wie `17:30` wählen. 10 und 5 Minuten vorher kommt ein Hinweis, am Ende klingelt es.
+- Per Rechtsklick **auf morgen verschieben** und bei Bedarf rückgängig machen.
+- **Wiederholungen:** jeden Tag, jede Woche, jeden Monat.
+- **Immer im Vordergrund**, unter Linux auch auf allen Arbeitsflächen.
+- **Vier Sprachen:** Englisch, Türkisch, Deutsch und Russisch. Alaca folgt der Systemsprache, im Menü lässt sie sich ändern.
+- **Privat.** Deine Aufgaben liegen in einer Datei auf deinem Rechner. Kein Konto, kein Internet.
+
+![Kontextmenü, Timer, Aufgabe eintippen](docs/de/features.png)
+
+## Installation
+
+**Fedora 40+**
+
+```bash
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.2-1.noarch.rpm
+```
+
+**Ubuntu 24.04, 25.10, 26.04**
+
+```bash
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.2_all.deb
+sudo apt install ./alaca_1.2_all.deb
+```
+
+Ubuntu 22.04 wird nicht unterstützt: Die libadwaita dort (1.1) ist zu alt, Alaca braucht 1.5.
+
+**Windows 10, 11**
+
+`Alaca-Setup.exe` unter [Releases](https://github.com/canyorg/alaca/releases/latest) herunterladen. Die Datei ist nicht signiert, Windows fragt daher eventuell nach: *Weitere Informationen*, dann *Trotzdem ausführen*.
+
+## Was du eintippen kannst
+
+| Bedeutung | Beispiele |
+| --- | --- |
+| Datum | `heute`, `morgen`, `Freitag`, `nächsten Dienstag`, `3. Januar`, `in 5 Tagen` |
+| Uhrzeit | `15:30`, `um 9`, `9 Uhr` |
+| Wiederholung | `jeden Tag`, `jede Woche`, `jeden Monat`, `jeden Montag` |
+| Tag | `#uni` |
+| Wichtig | `!` |
+
+Alaca versteht die Sprache, die eingestellt ist. Wird etwas erkannt, das Text bleiben soll, klick auf das × daran.
+
+## Tastenkürzel
+
+| Tasten | Aktion |
+| --- | --- |
+| Ctrl+N | Neue Aufgabe |
+| Ctrl+F | Suchen |
+| Alt+1–5 | Ansicht wechseln |
+| Shift+F10 | Menü der gewählten Aufgabe |
+| Delete | Gewählte Aufgabe löschen |
+| Ctrl+Shift+Z | Löschen oder Verschieben rückgängig |
+| Ctrl+Q | Beenden |
+
+## Gut zu wissen
+
+- Die Aufgaben liegen in `~/.local/share/alaca/tasks.json` (Windows: `%LOCALAPPDATA%\alaca\tasks.json`).
+- Schließt du das Fenster, während ein Timer läuft, bleibt Alaca im Hintergrund und öffnet sich wieder, wenn die Zeit um ist.
+- Erinnerungen für Aufgaben mit Uhrzeit, etwa 15:30, kommen nur, solange Alaca geöffnet ist.
+- Unter Wayland kann sich eine App nicht selbst in den Vordergrund setzen. Ist die Option an, läuft Alaca über XWayland und startet einmal neu.
+
+## Aus dem Quellcode starten
+
+```bash
+git clone https://github.com/canyorg/alaca.git
+cd alaca
+python3 alaca.py
+```
+
+## Lizenz
+
+Der Code steht unter MIT. Die Schriften Bricolage Grotesque und Onest stehen unter der SIL Open Font License, siehe [`fonts`](fonts).

@@ -1286,7 +1286,10 @@ class Window(Adw.ApplicationWindow):
 
     def notify(self, key, title, body, alarm=None):
         if WINDOWS:
-            winapi.toast(APP_ID, title, body)
+            try:
+                winapi.toast(APP_ID, title, body)
+            except OSError as e:
+                print("notification failed:", e, file=sys.stderr)
             return
         n = Gio.Notification.new(title)
         n.set_body(body)
@@ -1534,6 +1537,9 @@ if __name__ == "__main__":
     if WINDOWS:
         if not winapi.first_instance(APP_ID):
             sys.exit(0)
+        if sys.stderr is None:  # no console: keep errors where they can be found
+            CONFIG.parent.mkdir(parents=True, exist_ok=True)
+            sys.stderr = open(CONFIG.parent / "error.log", "w", encoding="utf-8", buffering=1)
         winapi.register(APP_ID, "Alaca", HERE / "data" / "alaca.png")
     app = App()
     code = app.run(sys.argv)

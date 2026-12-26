@@ -1,78 +1,83 @@
 # Alaca
 
-İşlerin bittikçe güneşin battığı bir yapılacaklar uygulaması. Bugünün işleri bitince ay çıkar ve evin ışığı yanar.
+**English** | [Türkçe](README.tr.md) | [Deutsch](README.de.md) | [Русский](README.ru.md)
 
-*A to-do app for Fedora/GNOME where the sun sets as you finish your day's tasks. GTK4 + libadwaita, Turkish interface.*
+A to-do list where the sun sets as you finish your tasks. When everything for today is done, the moon comes up and the light in the house goes on.
 
-![Alaca](docs/screenshot.png)
+![Today, one task left, all done](docs/en/day.png)
 
-## Kurulum
+## What it does
 
-Fedora 40 ve üstü:
+- **Just type it.** `Friday 18:30 dinner with Emma #friends !` becomes a task with a date, a time, a tag and a red exclamation mark.
+- **Timers.** Right-click a task and give it 10 minutes, an hour or an end time like `17:30`. You get a notice 10 and 5 minutes before the end, then a bell.
+- **Move to tomorrow** with a right-click, and undo it if you change your mind.
+- **Repeating tasks:** every day, every week, every month.
+- **Always on top**, and on Linux also pinned to all workspaces.
+- **Four languages:** English, Turkish, German and Russian. It follows your system; you can change it in the menu.
+- **Private.** Your tasks stay in a file on your computer. No account, no network.
+
+![Context menu, timer, typing a task](docs/en/features.png)
+
+## Install
+
+**Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.1-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.2-1.noarch.rpm
 ```
 
-Kaynaktan çalıştırmak için:
+**Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-sudo dnf install python3-gobject python3-cairo gtk4 libadwaita
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.2_all.deb
+sudo apt install ./alaca_1.2_all.deb
+```
+
+Ubuntu 22.04 is not supported: its libadwaita (1.1) is too old, Alaca needs 1.5.
+
+**Windows 10, 11**
+
+Download `Alaca-Setup.exe` from [Releases](https://github.com/canyorg/alaca/releases/latest). It is not signed, so Windows may ask: choose *More info*, then *Run anyway*.
+
+## What you can type
+
+| Meaning | Examples |
+| --- | --- |
+| Date | `today`, `tomorrow`, `friday`, `next tuesday`, `3 january`, `in 5 days` |
+| Time | `15:30`, `at 9`, `3pm` |
+| Repeat | `every day`, `every week`, `every month`, `every monday` |
+| Tag | `#school` |
+| Important | `!` |
+
+Alaca understands the language it is set to. If it picks out something you meant as text, click the × on it.
+
+## Shortcuts
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+N | New task |
+| Ctrl+F | Search |
+| Alt+1–5 | Switch view |
+| Shift+F10 | Menu of the selected task |
+| Delete | Delete the selected task |
+| Ctrl+Shift+Z | Undo delete or move |
+| Ctrl+Q | Quit |
+
+## Good to know
+
+- Tasks are saved in `~/.local/share/alaca/tasks.json` (Windows: `%LOCALAPPDATA%\alaca\tasks.json`).
+- If you close the window while a timer runs, Alaca stays in the background and opens again when the time is up.
+- Reminders for tasks with a time, such as 15:30, arrive only while Alaca is open.
+- Wayland does not let an app put itself on top. With that option on, Alaca runs through XWayland and restarts once.
+
+## Run from source
+
+```bash
 git clone https://github.com/canyorg/alaca.git
 cd alaca
-./alaca.py
+python3 alaca.py
 ```
 
-## Yazarak ekleme
+## License
 
-`yarın 15:30 dişçi #sağlık !` yazıp Enter'a basman yeterli.
-
-| Yazdığın | Anlamı |
-| --- | --- |
-| `yarın`, `cuma`, `haftaya salı`, `3 ocak`, `5 gün sonra` | Tarih |
-| `15:30`, `saat 9` | Saat |
-| `her gün`, `her hafta`, `her ay`, `her pazartesi` | Tekrar |
-| `#okul` | Etiket |
-| `!` | Önemli |
-
-Yanlış algılanan bir şey olursa kutunun üstündeki × ile kaldırabilirsin.
-
-## Sağ tık menüsü
-
-- **Önemli yap:** işin yanına kırmızı ünlem koyar. Satırın sağındaki `!` işaretine tıklamak da aynı işi yapar.
-- **Yarına ertele**
-- **Süre ver:** geri sayım başlatır. 10 ve 5 dakika kala bildirim gelir, süre dolunca zil çalar. Sayaca tıklayınca duraklar.
-
-Sayaç çalışırken pencereyi kapatırsan Alaca arka planda kalır ve süre dolunca açılır.
-
-## Her zaman üstte ve sabitleme
-
-Sağ üstteki menüden açılır. "Sabitle" pencereyi bütün çalışma alanlarında gösterir. Wayland uygulamalara bu izni vermediği için, bu ayarlar açıkken Alaca XWayland üzerinden çalışır ve ilk açışta kendini yeniden başlatır.
-
-## Kısayollar
-
-| Tuş | İş |
-| --- | --- |
-| Ctrl+N | Yeni iş |
-| Ctrl+F | Ara |
-| Alt+1–5 | Görünüm değiştir |
-| Shift+F10 | Seçili işin menüsü |
-| Delete | Seçili işi sil |
-| Ctrl+Shift+Z | Silineni geri al |
-| Ctrl+Q | Çık |
-
-## Bilinmesi gerekenler
-
-- Veriler yalnızca bilgisayarında durur: `~/.local/share/alaca/tasks.json`
-- `15:30` gibi saatlerin bildirimi uygulama açıkken gelir.
-
-## RPM oluşturma
-
-```bash
-sudo dnf install rpm-build
-rpmbuild -bb alaca.spec --define "srcdir $PWD"
-```
-
-## Lisans
-
-Kod MIT lisanslıdır. Bricolage Grotesque yazı tipi [SIL OFL 1.1](fonts/OFL.txt) ile dağıtılır.
+The code is MIT. The headline fonts Bricolage Grotesque and Onest are under the SIL Open Font License, see [`fonts`](fonts).

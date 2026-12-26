@@ -70,6 +70,7 @@ jobs:
         run: |
           python tests/test_i18n.py
           python tests/test_store.py
+          python -c "import winapi as w, os; i='io.github.canyorg.Alaca'; w.register(i,'Alaca',os.path.abspath('data/alaca.png')); assert w.toast(i,'Süre doldu & <test>','Дела').wait(60)==0; print('ok toast')"
           for l in en tr de ru; do python tools/screenshots.py $l shots/$l; done
       - name: Build the program
         run: pyinstaller --noconfirm --distpath build/win --workpath build/tmp packaging/windows.spec
@@ -90,6 +91,28 @@ jobs:
           path: |
             dist/Alaca-Setup.exe
             shots/
+
+  # On version branches the Windows pictures for the READMEs are stored in the repository.
+  pictures:
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'v')
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: win
+      - run: |
+          sudo apt-get update && sudo apt-get install -y imagemagick
+          for l in en tr de ru; do convert win/shots/$l/today.png win/shots/$l/night.png win/shots/$l/menu.png +append docs/$l/windows.png; done
+          cp win/shots/alarm.png docs/windows-desktop.png
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          git diff --cached --quiet || { git commit -m "Windows screenshots [skip ci]"; git push; }
 
   # Runs only when a release is published on GitHub: attaches the packages to it.
   release:

@@ -62,6 +62,7 @@ def toast(app_id, title, body):
     xml = (f'<toast><visual><binding template="ToastGeneric"><text>{escape(title)}</text>'
            f'<text>{escape(body)}</text></binding></visual><audio silent="true"/></toast>')
     return subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-Command", _TOAST],
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                             env={**os.environ, "ALACA_TOAST": xml, "ALACA_ID": app_id},
                             creationflags=subprocess.CREATE_NO_WINDOW)
 

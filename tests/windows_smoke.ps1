@@ -2,8 +2,21 @@
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type @"
-using System; using System.Runtime.InteropServices;
-public class U { [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i); }
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
+public class W {
+  delegate bool CB(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(CB c, IntPtr l);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
+  public static List<string> List() {
+    var o = new List<string>();
+    EnumWindows((h, l) => { var s = new StringBuilder(200); GetWindowTextW(h, s, 200);
+      if (IsWindowVisible(h) && s.Length > 0) o.Add(h + " " + s); return true; }, IntPtr.Zero);
+    return o;
+  }
+  public static bool Open() { foreach (var s in List()) if (s.EndsWith(" Alaca")) return true; return false; }
+}
 "@
 New-Item -ItemType Directory -Force shots | Out-Null
 function Shot($name) {
@@ -12,7 +25,7 @@ function Shot($name) {
   [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
   $i.Save("$pwd\shots\$name.png")
 }
-function Check($ok, $what) { if ($ok) { "ok   $what" } else { Shot "failed"; throw "FAILED $what" } }
+function Check($ok, $what) { if ($ok) { "ok   $what" } else { Shot "failed"; Get-Content "$env:LOCALAPPDATA\alaca\error.log" -ErrorAction SilentlyContinue; [W]::List(); throw "FAILED $what" } }
 
 $dir = "$env:LOCALAPPDATA\Programs\Alaca"
 Start-Process dist\Alaca-Setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
@@ -32,19 +45,21 @@ Start-Sleep 14
 $p.Refresh()
 Check (-not $p.HasExited) "program runs"
 Check ($p.MainWindowTitle -eq "Alaca") "window is open"
-Check (([U]::GetWindowLong($p.MainWindowHandle, -20) -band 8) -ne 0) "always on top"
+Check (([W]::GetWindowLong($p.MainWindowHandle, -20) -band 8) -ne 0) "always on top"
 Shot "running"
 $q = Start-Process "$dir\Alaca.exe" -PassThru
 Check ($q.WaitForExit(15000)) "second start hands over to the first"
 $p.CloseMainWindow() | Out-Null
 Start-Sleep 2
 $p.Refresh()
-Check (-not $p.HasExited -and $p.MainWindowHandle -eq 0) "closing with a timer hides the window"
+Check (-not $p.HasExited) "closing with a timer keeps it running"
+Check (-not [W]::Open()) "closing with a timer hides the window"
 Start-Sleep 20
 $p.Refresh()
-Check (-not $p.HasExited -and $p.MainWindowHandle -ne 0) "window comes back when the time is up"
+Check ([W]::Open()) "window comes back when the time is up"
 Shot "alarm"
 $saved = Get-Content "$data\tasks.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 Check ($saved.tasks[0].timer_end -eq 0) "tasks are saved"
 Check (Test-Path "HKCU:\Software\Classes\AppUserModelId\io.github.canyorg.Alaca") "notifications registered"
 Stop-Process $p
+Get-Content "$data\error.log" -ErrorAction SilentlyContinue
