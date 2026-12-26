@@ -11,7 +11,7 @@
 Fedora 40 ve üstü:
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.0-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.1-1.noarch.rpm
 ```
 
 Kaynaktan çalıştırmak için:
@@ -37,13 +37,26 @@ cd alaca
 
 Yanlış algılanan bir şey olursa kutunun üstündeki × ile kaldırabilirsin.
 
+## Sağ tık menüsü
+
+- **Önemli yap:** işin yanına kırmızı ünlem koyar. Satırın sağındaki `!` işaretine tıklamak da aynı işi yapar.
+- **Yarına ertele**
+- **Süre ver:** geri sayım başlatır. 10 ve 5 dakika kala bildirim gelir, süre dolunca zil çalar. Sayaca tıklayınca duraklar.
+
+Sayaç çalışırken pencereyi kapatırsan Alaca arka planda kalır ve süre dolunca açılır.
+
+## Her zaman üstte ve sabitleme
+
+Sağ üstteki menüden açılır. "Sabitle" pencereyi bütün çalışma alanlarında gösterir. Wayland uygulamalara bu izni vermediği için, bu ayarlar açıkken Alaca XWayland üzerinden çalışır ve ilk açışta kendini yeniden başlatır.
+
 ## Kısayollar
 
 | Tuş | İş |
 | --- | --- |
 | Ctrl+N | Yeni iş |
 | Ctrl+F | Ara |
-| Alt+1–4 | Görünüm değiştir |
+| Alt+1–5 | Görünüm değiştir |
+| Shift+F10 | Seçili işin menüsü |
 | Delete | Seçili işi sil |
 | Ctrl+Shift+Z | Silineni geri al |
 | Ctrl+Q | Çık |
@@ -51,7 +64,7 @@ Yanlış algılanan bir şey olursa kutunun üstündeki × ile kaldırabilirsin.
 ## Bilinmesi gerekenler
 
 - Veriler yalnızca bilgisayarında durur: `~/.local/share/alaca/tasks.json`
-- Saat bildirimleri uygulama açıkken gelir.
+- `15:30` gibi saatlerin bildirimi uygulama açıkken gelir.
 
 ## RPM oluşturma
 

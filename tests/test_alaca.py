@@ -33,3 +33,17 @@ s.set_done(t,True); assert len(s.tasks)==2 and s.tasks[1].day>date.today()
 s=u.Store(p); t=s.tasks[0]; s.set_done(t,False); assert len(s.tasks)==1
 t.date="2026-01-31";t.repeat="monthly";s.set_done(t,True);print("aylık",s.tasks[1].date)
 p.write_text("{bozuk"); s=u.Store(p); assert s.recovered; print(os.listdir(p.parent))
+from datetime import datetime
+import time
+N=datetime(2026,12,26,13,40)
+for txt,sec in (("40",2400),("40 dk",2400),("1 saat 20 dk",4800),("2 saat",7200),("17:30",13800),
+                ("13:00",84000),("25:10",None),("",None),("abc",None),("0",None)):
+    assert u.sure_coz(txt,N)==sec,(txt,u.sure_coz(txt,N))
+t=u.Task("x"); t.start_timer(900); assert t.warning()==0
+t.timer_end=time.time()+590; assert t.warning()==10; t.timer_warned=10; assert t.warning()==0
+t.timer_end=time.time()+290; assert t.warning()==5; t.timer_warned=5; assert t.warning()==0
+t.start_timer(600); assert t.warning()==0; t.timer_end=time.time()+299; assert t.warning()==5
+t.start_timer(300); assert t.warning()==0
+t.pause_timer(); assert not t.timer_end and 299<t.remaining<=300; t.resume_timer(); assert t.timer_end
+assert u.sure_yaz(4799.2)=="1:20:00" and u.sure_yaz(59)=="00:59"
+print("sayaç tamam")

@@ -8,13 +8,42 @@ import math
 import os
 import random
 import re
+import shutil
+import subprocess
 import sys
+import time as clock
 import uuid
 from dataclasses import asdict, dataclass, fields
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-import gi
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "alaca" / "settings.json"
+
+
+def load_settings():
+    out = {"above": False, "sticky": False}
+    try:
+        raw = json.loads(CONFIG.read_text("utf-8"))
+        out.update({k: bool(raw[k]) for k in out if k in raw})
+    except (OSError, ValueError, TypeError):
+        pass
+    return out
+
+
+def save_settings(d):
+    CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG.write_text(json.dumps(d), "utf-8")
+
+
+# Wayland'de bir uygulama kendini "hep üstte" yapamaz; X11'de (XWayland) yapabilir.
+# Bu yüzden ayar açıksa GTK yüklenmeden önce X11'i seçiyoruz.
+if any(load_settings().values()) and os.environ.get("DISPLAY") and not os.environ.get("GDK_BACKEND"):
+    os.environ["GDK_BACKEND"] = "x11,*"
+    FORCED_X11 = True
+else:
+    FORCED_X11 = False
+
+import gi  # noqa: E402
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -22,7 +51,7 @@ import cairo  # noqa: E402
 from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk, Pango  # noqa: E402
 
 APP_ID = "io.github.canyorg.Alaca"
-VERSION = "1.0"
+VERSION = "1.1"
 
 AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
          "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
@@ -141,6 +170,31 @@ def cozumle(metin, today=None, ignore=()):
     return re.sub(r"\s+", " ", buf).strip(), out
 
 
+def sure_coz(metin, now=None):
+    """'40', '1 saat 20 dk' ya da bitiş saati '17:30' -> saniye (anlaşılmazsa None)"""
+    now = now or datetime.now()
+    s = fold(metin.strip())
+    m = re.fullmatch(r"(\d{1,2})[:.](\d{2})", s)
+    if m:
+        if int(m[1]) > 23 or int(m[2]) > 59:
+            return None
+        end = now.replace(hour=int(m[1]), minute=int(m[2]), second=0, microsecond=0)
+        if end <= now:
+            end += timedelta(days=1)
+        return int((end - now).total_seconds())
+    m = re.fullmatch(r"(?:(\d{1,2}) ?(?:saat|sa|s))? ?(?:(\d{1,4}) ?(?:dakika|dk|d)?)?", s)
+    if not m or not (m[1] or m[2]):
+        return None
+    sec = int(m[1] or 0) * 3600 + int(m[2] or 0) * 60
+    return sec if 0 < sec <= 86400 else None
+
+
+def sure_yaz(sec):
+    sec = max(0, math.ceil(sec))
+    h, m, sn = sec // 3600, sec // 60 % 60, sec % 60
+    return f"{h}:{m:02d}:{sn:02d}" if h else f"{m:02d}:{sn:02d}"
+
+
 # ---------------------------------------------------------------- veri
 
 @dataclass
@@ -157,6 +211,10 @@ class Task:
     created: str = ""
     notified: bool = False
     next_id: str = ""     # tekrar eden işin bir sonraki kopyası
+    timer_end: float = 0    # sayaç çalışıyorsa bitiş anı (epoch)
+    timer_left: float = 0   # sayaç duraklatıldıysa kalan saniye
+    timer_total: float = 0
+    timer_warned: int = 0   # en son hangi dakikada uyarıldı (10 ya da 5)
 
     def __post_init__(self):
         self.id = self.id or uuid.uuid4().hex
@@ -165,6 +223,37 @@ class Task:
     @property
     def day(self):
         return date.fromisoformat(self.date) if self.date else None
+
+    @property
+    def has_timer(self):
+        return bool(self.timer_end or self.timer_left)
+
+    @property
+    def remaining(self):
+        return self.timer_end - clock.time() if self.timer_end else self.timer_left
+
+    def start_timer(self, sec):
+        self.timer_end, self.timer_left = clock.time() + sec, 0
+        self.timer_total, self.timer_warned = sec, 0
+
+    def pause_timer(self):
+        self.timer_left, self.timer_end = max(1, self.remaining), 0
+
+    def resume_timer(self):
+        self.timer_end, self.timer_left = clock.time() + self.timer_left, 0
+
+    def clear_timer(self):
+        self.timer_end = self.timer_left = self.timer_total = self.timer_warned = 0
+
+    def warning(self):
+        """Şu an verilmesi gereken 'x dakika kaldı' uyarısı; yoksa 0."""
+        if not self.timer_end:
+            return 0
+        left = self.remaining
+        m = 5 if left <= 300 else 10 if left <= 600 else 0
+        if not m or left <= 0 or self.timer_total <= m * 60 or 0 < self.timer_warned <= m:
+            return 0
+        return m
 
     @property
     def done(self):
@@ -215,6 +304,7 @@ class Store:
             return
         if done:
             t.done_at = datetime.now().isoformat(timespec="seconds")
+            t.clear_timer()
             if t.repeat:
                 today = date.today()
                 base = d = t.day or today
@@ -354,7 +444,7 @@ class Sky(Gtk.Widget):
 
         if night > 0:
             for sx, sy, r, a in self.stars:
-                if sx * w < 300 and 40 < sy * h < 128:  # başlığın arkası temiz kalsın
+                if sx * w < 300 and 30 < sy * h < 146:  # başlığın arkası temiz kalsın
                     continue
                 cr.set_source_rgba(1, 1, 1, a * night)
                 cr.arc(sx * w, sy * h, r, 0, math.tau)
@@ -436,10 +526,10 @@ class Sky(Gtk.Widget):
 # ---------------------------------------------------------------- stil
 
 LIGHT = dict(ground="#F1F5F9", ink="#1B2A41", soft="#54657D", line="#D9E1EA", field="#FFFFFF",
-             hover="#E5ECF3", accent="#C4560A", fill="#F09A2E", tick="#3A1E00", late="#B8283F",
+             hover="#E5ECF3", accent="#C4560A", fill="#F09A2E", tick="#3A1E00", late="#B8283F", red="#D3162F",
              chip="#FFE7C6", chipink="#6B3300", pop="#FFFFFF", ring="#8494A8")
 DARK = dict(ground="#1A2040", ink="#EDF0FB", soft="#A9B3D6", line="#2E3763", field="#262E57",
-            hover="#232A50", accent="#FFB65C", fill="#FFB65C", tick="#33200A", late="#FF97A3",
+            hover="#232A50", accent="#FFB65C", fill="#FFB65C", tick="#33200A", late="#FF97A3", red="#FF6374",
             chip="#4A3A4C", chipink="#FFD9A6", pop="#262E57", ring="#7480AF")
 
 CSS = """
@@ -469,6 +559,8 @@ window.alaca { background: $ground; color: $ink; }
 .day { font-family: "Bricolage Grotesque", "Adwaita Sans", "Cantarell", sans-serif;
        font-weight: 700; font-size: 41px; letter-spacing: -1px; color: white; }
 .status { font-size: 16px; font-weight: 600; color: white; }
+.clock { font-family: "Bricolage Grotesque", "Adwaita Sans", "Cantarell", sans-serif; font-weight: 700;
+         font-size: 24px; color: white; font-feature-settings: "tnum"; }
 
 .tab { background: none; box-shadow: none; border-radius: 9px; padding: 5px 10px; min-height: 26px;
        color: $soft; font-weight: 600; }
@@ -488,14 +580,23 @@ list.tasks > row.task:hover { background: $hover; }
 .meta.late { color: $late; font-weight: 600; }
 .meta.tag { color: $accent; font-weight: 600; }
 .finished .title { color: $soft; text-decoration: line-through; }
-.star { color: $accent; }
+button.bang { background: none; box-shadow: none; padding: 0; min-width: 34px; min-height: 34px;
+    border-radius: 99px; font-size: 21px; font-weight: 800; color: $soft; opacity: 0; transition: opacity 140ms; }
+row:hover button.bang, button.bang:focus-visible { opacity: .55; }
+button.bang.on, row:hover button.bang.on { color: $red; opacity: 1; }
+button.bang:hover { background: alpha($red, .13); color: $red; opacity: 1; }
+button.countdown { background: $chip; color: $chipink; box-shadow: none; border-radius: 9px; padding: 3px 9px;
+    min-height: 24px; font-size: 14.5px; font-weight: 700; font-feature-settings: "tnum"; }
+button.countdown:hover { background: mix($chip, $fill, .35); }
+button.countdown.last { background: $red; color: $ground; }
+button.countdown.paused { background: $hover; color: $soft; }
 
 checkbutton.sun { padding: 10px; border-radius: 99px; }
 checkbutton.sun > check { min-width: 22px; min-height: 22px; border-radius: 99px; padding: 0; margin: 0;
     -gtk-icon-size: 14px; border: 2px solid $ring; background: transparent; box-shadow: none; color: transparent;
     transition: background 220ms, border-color 220ms, box-shadow 320ms; }
 checkbutton.sun:hover > check { border-color: $fill; box-shadow: 0 0 0 4px alpha($fill, .22); }
-checkbutton.sun.important > check { border-color: $fill; }
+checkbutton.sun.important > check:not(:checked) { border-color: $red; }
 checkbutton.sun > check:checked { background: $fill; border-color: $fill; color: $tick; }
 
 .composer { background: $field; border: 1px solid $line; border-radius: 16px; padding: 5px 6px 5px 16px; }
@@ -524,6 +625,40 @@ def css_for(tok):
     return re.sub(r"\$(\w+)", lambda m: tok[m[1]], s)
 
 
+# ---------------------------------------------------------------- X11
+
+def x11_state(xid, state, on):
+    """Pencere yöneticisinden bir _NET_WM_STATE ister."""
+    import ctypes as C
+
+    class Msg(C.Structure):
+        _fields_ = [("type", C.c_int), ("serial", C.c_ulong), ("send_event", C.c_int),
+                    ("display", C.c_void_p), ("window", C.c_ulong), ("message_type", C.c_ulong),
+                    ("format", C.c_int), ("data", C.c_long * 5), ("pad", C.c_long * 24)]
+
+    try:
+        x = C.CDLL("libX11.so.6")
+    except OSError:
+        return
+    x.XOpenDisplay.restype = C.c_void_p
+    x.XOpenDisplay.argtypes = [C.c_char_p]
+    x.XInternAtom.restype = C.c_ulong
+    x.XInternAtom.argtypes = [C.c_void_p, C.c_char_p, C.c_int]
+    x.XDefaultRootWindow.restype = C.c_ulong
+    x.XDefaultRootWindow.argtypes = [C.c_void_p]
+    x.XSendEvent.argtypes = [C.c_void_p, C.c_ulong, C.c_int, C.c_long, C.c_void_p]
+    x.XCloseDisplay.argtypes = [C.c_void_p]
+    x.XSync.argtypes = [C.c_void_p, C.c_int]
+    dpy = x.XOpenDisplay(None)
+    if not dpy:
+        return
+    atom = lambda n: x.XInternAtom(dpy, n.encode(), 0)  # noqa: E731
+    ev = Msg(33, 0, 1, dpy, xid, atom("_NET_WM_STATE"), 32, (C.c_long * 5)(int(on), atom(state), 0, 1, 0))
+    x.XSendEvent(dpy, x.XDefaultRootWindow(dpy), 0, (1 << 19) | (1 << 20), C.byref(ev))
+    x.XSync(dpy, 0)
+    x.XCloseDisplay(dpy)
+
+
 # ---------------------------------------------------------------- arayüz
 
 def label(text, *classes, **kw):
@@ -540,7 +675,7 @@ class TaskRow(Gtk.ListBoxRow):
         self.add_css_class("task")
         if t.done:
             self.add_css_class("finished")
-        box = Gtk.Box(margin_start=2, margin_end=14)
+        box = Gtk.Box(margin_start=2, margin_end=8)
         self.check = Gtk.CheckButton(active=t.done, valign=Gtk.Align.START)
         self.check.add_css_class("sun")
         if t.important:
@@ -572,17 +707,53 @@ class TaskRow(Gtk.ListBoxRow):
         if meta.get_first_child():
             col.append(meta)
         box.append(col)
-        if t.important and not t.done:
-            star = Gtk.Image(icon_name="alaca-star-symbolic", tooltip_text="Önemli")
-            star.add_css_class("star")
-            box.append(star)
+        self.countdown = None
+        if t.has_timer:
+            self.countdown = Gtk.Button(valign=Gtk.Align.CENTER, margin_end=2)
+            self.countdown.add_css_class("countdown")
+            self.countdown.connect("clicked", lambda *_: win.toggle_timer(t))
+            inner = Gtk.Box(spacing=5)
+            if not t.timer_end:
+                inner.append(Gtk.Image(icon_name="media-playback-pause-symbolic", pixel_size=12))
+                self.countdown.add_css_class("paused")
+            self.count_lbl = Gtk.Label()
+            inner.append(self.count_lbl)
+            self.countdown.set_child(inner)
+            self.countdown.set_tooltip_text("Duraklat" if t.timer_end else "Sürdür")
+            box.append(self.countdown)
+            self.update_countdown()
+        if not t.done:
+            bang = Gtk.Button(label="!", valign=Gtk.Align.CENTER,
+                              tooltip_text="Önemi kaldır" if t.important else "Önemli yap")
+            bang.add_css_class("bang")
+            if t.important:
+                bang.add_css_class("on")
+            bang.connect("clicked", lambda *_: win.toggle_important(t))
+            box.append(bang)
         self.set_child(box)
+
+        rc = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
+        rc.connect("pressed", lambda _g, _n, x, y: win.task_menu(self, x, y))
+        self.add_controller(rc)
+        lp = Gtk.GestureLongPress(touch_only=True)
+        lp.connect("pressed", lambda _g, x, y: win.task_menu(self, x, y))
+        self.add_controller(lp)
 
         keys = Gtk.EventControllerKey()
         keys.connect("key-pressed", self._key, win)
         self.add_controller(keys)
 
-    def _key(self, _c, val, _code, _state, win):
+    def update_countdown(self):
+        if self.countdown:
+            left = self.task.remaining
+            self.count_lbl.set_label(sure_yaz(left))
+            if self.task.timer_end and left <= 300:
+                self.countdown.add_css_class("last")
+
+    def _key(self, _c, val, _code, state, win):
+        if val == Gdk.KEY_Menu or (val == Gdk.KEY_F10 and state & Gdk.ModifierType.SHIFT_MASK):
+            win.task_menu(self, 60, self.get_height() / 2)
+            return True
         if val == Gdk.KEY_Delete:
             win.delete(self.task)
             return True
@@ -701,11 +872,11 @@ class EditDialog(Adw.Dialog):
 
 
 class Window(Adw.ApplicationWindow):
-    VIEWS = [("today", "Bugün"), ("soon", "Yakında"), ("all", "Tümü"), ("done", "Bitenler")]
+    VIEWS = [("today", "Bugün"), ("tomorrow", "Yarın"), ("soon", "Yakında"), ("all", "Tümü"), ("done", "Bitenler")]
 
     def __init__(self, app):
         super().__init__(application=app, title="Alaca", default_width=500, default_height=720)
-        self.set_size_request(360, 480)
+        self.set_size_request(400, 480)
         self.add_css_class("alaca")
         self.store = app.store
         self.view = "today"
@@ -718,18 +889,27 @@ class Window(Adw.ApplicationWindow):
         bar = Adw.HeaderBar(show_title=False, valign=Gtk.Align.START)
         bar.add_css_class("skybar")
         menu = Gio.Menu()
+        pin = Gio.Menu()
+        pin.append("Her zaman üstte", "win.above")
+        pin.append("Sabitle (tüm çalışma alanlarında)", "win.sticky")
+        menu.append_section(None, pin)
+        rest = Gio.Menu()
+        menu.append_section(None, rest)
+        menu, root = rest, menu
         menu.append("Bitenleri temizle", "win.clear-done")
         menu.append("Klavye kısayolları", "win.shortcuts")
         menu.append("Alaca hakkında", "win.about")
-        bar.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu,
+        bar.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=root,
                                     primary=True, tooltip_text="Menü"))
         self.search_btn = Gtk.ToggleButton(icon_name="system-search-symbolic", tooltip_text="Ara (Ctrl+F)")
         bar.pack_end(self.search_btn)
         self.day_lbl = label("", "day")
         self.status_lbl = label("", "status")
         head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_start=22, margin_end=22,
-                       margin_top=46, valign=Gtk.Align.START)
+                       margin_top=36, valign=Gtk.Align.START)
+        self.clock_lbl = label("", "clock")
         head.append(self.day_lbl)
+        head.append(self.clock_lbl)
         head.append(self.status_lbl)
         top = Gtk.Overlay(child=self.sky)
         hc = Adw.Clamp(child=head, maximum_size=680, tightening_threshold=680, valign=Gtk.Align.START,
@@ -827,12 +1007,34 @@ class Window(Adw.ApplicationWindow):
             a.connect("activate", lambda *_a, k=key: self.tabs[k][0].set_active(True))
             self.add_action(a)
 
-        self.removed = []
+        for name, fn in (("t-important", self.toggle_important), ("t-postpone", self.postpone),
+                         ("t-pause", self.toggle_timer), ("t-more", self.more_time),
+                         ("t-clear", self.clear_timer), ("t-custom", self.custom_timer),
+                         ("t-edit", lambda t: EditDialog(self, t).present(self)), ("t-delete", self.delete)):
+            a = Gio.SimpleAction.new(name, GLib.VariantType("s"))
+            a.connect("activate", lambda _a, v, f=fn: self.with_task(v.get_string(), f))
+            self.add_action(a)
+        a = Gio.SimpleAction.new("t-timer", GLib.VariantType("(si)"))
+        a.connect("activate", lambda _a, v: self.with_task(v[0], lambda t: self.set_timer(t, v[1] * 60)))
+        self.add_action(a)
+        self.settings = load_settings()
+        for key in ("above", "sticky"):
+            a = Gio.SimpleAction.new_stateful(key, None, GLib.Variant("b", self.settings[key]))
+            a.connect("activate", self.on_pin)
+            self.add_action(a)
+        self.connect("map", lambda *_: GLib.timeout_add(250, self.apply_pin))
+        self.connect("close-request", self.on_close)
+        self.menu_pop = None
+        self.alarms = {}       # iş kimliği -> açık pencere
+        self.bell = None
+        self.bell_until = 0
+
+        self.undos = []
         self.tabs["today"][0].set_active(True)
         self.entry.grab_focus()
         if self.store.recovered:
             self.toasts.add_toast(Adw.Toast(title="Kayıt dosyası okunamadı, yedeği saklandı", timeout=0))
-        GLib.timeout_add_seconds(15, self.tick)
+        GLib.timeout_add(1000, self.tick)
 
     @staticmethod
     def clamp(w):
@@ -849,6 +1051,7 @@ class Window(Adw.ApplicationWindow):
     def refresh(self):
         s, today = self.store, date.today()
         op, done = s.today_open(), s.today_done()
+        self.clock_lbl.set_label(f"{datetime.now():%H:%M}")
         self.day_lbl.set_label(f"{today.day} {AYLAR[today.month - 1]}")
         g = GUNLER[today.weekday()]
         if op:
@@ -863,7 +1066,8 @@ class Window(Adw.ApplicationWindow):
 
         opened = s.open()
         soon = [t for t in opened if t.day and t.day > today]
-        for k, n in (("today", len(op)), ("soon", len(soon)), ("all", len(opened))):
+        tmr = [t for t in soon if t.day == today + timedelta(days=1)]
+        for k, n in (("today", len(op)), ("tomorrow", len(tmr)), ("soon", len(soon)), ("all", len(opened))):
             self.tabs[k][1].set_label(str(n) if n else "")
 
         groups = []  # (başlık, işler, tarih göster, etiket göster)
@@ -875,6 +1079,8 @@ class Window(Adw.ApplicationWindow):
             groups = [("", hit, True, True)]
         elif self.view == "today":
             groups = [("", op, False, True), ("Bugün bitenler", done, False, True)]
+        elif self.view == "tomorrow":
+            groups = [("", tmr, False, True)]
         elif self.view == "soon":
             for d in sorted({t.date for t in soon}):
                 dd = date.fromisoformat(d)
@@ -892,6 +1098,7 @@ class Window(Adw.ApplicationWindow):
             for d in dict.fromkeys(t.done_day for t in al):
                 groups.append((tarih_yaz(d, today), [t for t in al if t.done_day == d], False, True))
 
+        self.close_menu()
         self.list.remove_all()
         shown = 0
         for name, items, sd, st in groups:
@@ -908,6 +1115,7 @@ class Window(Adw.ApplicationWindow):
         if not shown:
             title, body = {
                 "today": ("Bugün için iş yok", "Aşağıya yaz, Enter’a bas. Tarih, saat ve #etiketi kendisi ayırır."),
+                "tomorrow": ("Yarın için iş yok", "Buraya yazdığın iş yarına eklenir."),
                 "soon": ("İleri tarihli iş yok", "Yazarken “cuma” ya da “3 ocak” demen yeterli."),
                 "all": ("Listen boş", "Aklındaki ilk işi aşağıya yaz."),
                 "done": ("Henüz biten iş yok", "Tamamladığın işler burada günlere göre durur."),
@@ -936,7 +1144,7 @@ class Window(Adw.ApplicationWindow):
 
     def defaults(self):
         today = date.today()
-        return {"today": today, "soon": today + timedelta(days=1)}.get(self.view)
+        return {"today": today, "tomorrow": today + timedelta(days=1), "soon": today + timedelta(days=1)}.get(self.view)
 
     def on_typing(self, *_):
         text = self.entry.get_text()
@@ -988,7 +1196,8 @@ class Window(Adw.ApplicationWindow):
         self.search_btn.set_active(False)
         self.refresh()
         today = date.today()
-        hidden = (self.view == "today" and d > today) or (self.view == "soon" and d <= today) \
+        hidden = (self.view == "today" and d > today) or \
+            (self.view == "tomorrow" and d != today + timedelta(days=1)) or (self.view == "soon" and d <= today) \
             or self.view == "done"
         if hidden:
             where = tarih_yaz(d, today) if d else "Tümü"
@@ -1010,16 +1219,268 @@ class Window(Adw.ApplicationWindow):
         ids = {t.id for t in items}
         self.store.tasks = [t for t in self.store.tasks if t.id not in ids]
         self.store.save()
-        self.removed.append(items)
+        for t in items:
+            self.end_alarm(t.id)
+
+        def back():
+            self.store.tasks += items
+        self.undos.append(back)
         self.refresh()
         self.toasts.add_toast(Adw.Toast(title=text, button_label="Geri al", action_name="win.undo",
                                         timeout=6, use_markup=False))
 
     def undo(self, *_):
-        if self.removed:
-            self.store.tasks += self.removed.pop()
+        if self.undos:
+            self.undos.pop()()
             self.store.save()
             self.refresh()
+
+    # --- sağ tık menüsü
+
+    def with_task(self, tid, fn):
+        t = self.store.get(tid)
+        if t:
+            fn(t)
+
+    def close_menu(self):
+        if self.menu_pop:
+            pop, self.menu_pop = self.menu_pop, None
+            pop.unparent()
+
+    def task_menu(self, row, x, y):
+        t = row.task
+
+        def item(name, act, sig="s", val=None):
+            i = Gio.MenuItem.new(name, None)
+            i.set_action_and_target_value(f"win.{act}", GLib.Variant(sig, val or t.id))
+            return i
+
+        menu = Gio.Menu()
+        if not t.done:
+            a = Gio.Menu()
+            a.append_item(item("Önemi kaldır" if t.important else "Önemli yap", "t-important"))
+            later = t.day and t.day > date.today()
+            a.append_item(item("Bir gün ertele" if later else "Yarına ertele", "t-postpone"))
+            menu.append_section(None, a)
+            b = Gio.Menu()
+            if t.has_timer:
+                b.append_item(item("Sayacı duraklat" if t.timer_end else "Sayacı sürdür", "t-pause"))
+                b.append_item(item("5 dakika ekle", "t-more"))
+                b.append_item(item("Sayacı kaldır", "t-clear"))
+            else:
+                sub = Gio.Menu()
+                for m in (10, 15, 25, 45, 60):
+                    sub.append_item(item("1 saat" if m == 60 else f"{m} dakika", "t-timer", "(si)", (t.id, m)))
+                sub.append_item(item("Başka bir süre…", "t-custom"))
+                b.append_submenu("Süre ver", sub)
+            menu.append_section(None, b)
+        c = Gio.Menu()
+        c.append_item(item("Düzenle", "t-edit"))
+        c.append_item(item("Sil", "t-delete"))
+        menu.append_section(None, c)
+
+        self.close_menu()
+        pop = Gtk.PopoverMenu.new_from_model(menu)
+        pop.set_parent(row)
+        pop.set_has_arrow(False)
+        pop.set_halign(Gtk.Align.START)
+        r = Gdk.Rectangle()
+        r.x, r.y, r.width, r.height = int(x), int(y), 1, 1
+        pop.set_pointing_to(r)
+
+        # Seçilen eylem popover kapandıktan sonra çalışır; hemen koparırsak kaybolur.
+        def closed(p):
+            GLib.timeout_add(200, lambda: self.menu_pop is p and self.close_menu())
+        pop.connect("closed", closed)
+        self.menu_pop = pop
+        pop.popup()
+
+    def toggle_important(self, t):
+        t.important = not t.important
+        self.store.save()
+        self.refresh()
+
+    def postpone(self, t):
+        old = (t.date, t.notified)
+        today = date.today()
+        t.date = (max(t.day or today, today) + timedelta(days=1)).isoformat()
+        t.notified = False
+
+        def back():
+            t.date, t.notified = old
+        self.undos.append(back)
+        self.store.save()
+        self.refresh()
+        self.toasts.add_toast(Adw.Toast(title=f"“{t.title}” ertelendi: {tarih_yaz(t.day)}", timeout=6,
+                                        button_label="Geri al", action_name="win.undo", use_markup=False))
+
+    # --- sayaç ve zil
+
+    def set_timer(self, t, sec):
+        self.end_alarm(t.id)
+        t.start_timer(sec)
+        self.store.save()
+        self.refresh()
+
+    def toggle_timer(self, t):
+        if t.has_timer:
+            t.pause_timer() if t.timer_end else t.resume_timer()
+            self.store.save()
+            self.refresh()
+
+    def more_time(self, t):
+        paused = bool(t.timer_left)
+        t.start_timer(max(0, t.remaining) + 300)
+        if paused:
+            t.pause_timer()
+        self.store.save()
+        self.refresh()
+
+    def clear_timer(self, t):
+        t.clear_timer()
+        self.store.save()
+        self.refresh()
+
+    def custom_timer(self, t):
+        e = Gtk.Entry(placeholder_text="40 ya da 17:30", activates_default=True)
+        d = Adw.AlertDialog(heading="Süre ver", body="Dakika yaz ya da ne zaman biteceğini söyle.", extra_child=e)
+        d.add_response("no", "Vazgeç")
+        d.add_response("ok", "Başlat")
+        d.set_response_appearance("ok", Adw.ResponseAppearance.SUGGESTED)
+        d.set_default_response("ok")
+        d.set_close_response("no")
+        d.set_response_enabled("ok", False)
+        e.connect("changed", lambda *_: d.set_response_enabled("ok", sure_coz(e.get_text()) is not None))
+
+        def done(_d, resp):
+            sec = sure_coz(e.get_text())
+            if resp == "ok" and sec:
+                self.set_timer(t, sec)
+        d.connect("response", done)
+        d.present(self)
+        e.grab_focus()
+
+    def tick_timers(self):
+        changed = False
+        for t in list(self.store.tasks):
+            if t.done or not t.timer_end:
+                continue
+            left = t.remaining
+            if left <= 0:
+                t.clear_timer()
+                changed = True
+                self.ring(t, silent=left < -120)
+                continue
+            m = t.warning()
+            if m:
+                t.timer_warned = m
+                changed = True
+                n = Gio.Notification.new(f"{m} dakika kaldı")
+                n.set_body(t.title)
+                n.set_priority(Gio.NotificationPriority.HIGH)
+                self.get_application().send_notification(f"{t.id}-sayac", n)
+        if changed:
+            self.store.save()
+            self.refresh()
+        row = self.list.get_first_child()
+        while row:
+            if isinstance(row, TaskRow):
+                row.update_countdown()
+            row = row.get_next_sibling()
+        if self.alarms and clock.time() < self.bell_until and (not self.bell or self.bell.poll() is not None):
+            self.play()
+
+    def play(self):
+        here = Path(__file__).resolve().parent
+        wav = next((p for p in (here / "data" / "zil.wav", Path("/usr/share/alaca/zil.wav")) if p.exists()), None)
+        cmd = next((c for c in ("pw-play", "paplay", "aplay") if shutil.which(c)), None)
+        if wav and cmd:
+            self.bell = subprocess.Popen([cmd, str(wav)], stdin=subprocess.DEVNULL,
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            Gdk.Display.get_default().beep()
+
+    def ring(self, t, silent=False):
+        n = Gio.Notification.new("Süre doldu")
+        n.set_body(t.title)
+        n.set_priority(Gio.NotificationPriority.URGENT)
+        v = GLib.Variant("s", t.id)
+        n.add_button_with_target("Sustur", "app.alarm-stop", v)
+        n.add_button_with_target("5 dakika daha", "app.alarm-more", v)
+        n.add_button_with_target("Bitti", "app.alarm-done", v)
+        self.get_application().send_notification(f"{t.id}-sayac", n)
+        if silent:  # süre, uygulama kapalıyken çoktan dolmuş
+            return
+        d = Adw.AlertDialog(heading="Süre doldu", body=t.title)
+        d.add_response("stop", "Sustur")
+        d.add_response("more", "5 dakika daha")
+        d.add_response("done", "Bitti")
+        d.set_response_appearance("done", Adw.ResponseAppearance.SUGGESTED)
+        d.set_close_response("stop")
+        d.connect("response", lambda _d, resp: self.answer(t.id, resp))
+        self.alarms[t.id] = d
+        self.bell_until = clock.time() + 60
+        self.play()
+        self.present()
+        d.present(self)
+
+    def answer(self, tid, resp):
+        self.end_alarm(tid)
+        t = self.store.get(tid)
+        if not t or t.done:
+            return
+        if resp == "more":
+            self.set_timer(t, 300)
+        elif resp == "done":
+            self.store.set_done(t, True)
+            self.refresh()
+
+    def end_alarm(self, tid):
+        self.get_application().withdraw_notification(f"{tid}-sayac")
+        d = self.alarms.pop(tid, None)
+        if d:
+            d.force_close()
+        if not self.alarms and self.bell and self.bell.poll() is None:
+            self.bell.terminate()
+
+    def on_close(self, *_):
+        # Sayaç çalışırken pencere kapanırsa gizlen, zil yine çalsın.
+        if any(t.timer_end and not t.done for t in self.store.tasks):
+            self.set_visible(False)
+            n = Gio.Notification.new("Sayaç arka planda sürüyor")
+            n.set_body("Süre dolunca Alaca kendisi açılır.")
+            self.get_application().send_notification("arka-plan", n)
+            return True
+        return False
+
+    # --- üstte tutma ve sabitleme
+
+    def on_pin(self, action, _p):
+        key, on = action.get_name(), not action.get_state().get_boolean()
+        if on and not self.x11_id() and not os.environ.get("DISPLAY"):
+            self.toasts.add_toast(Adw.Toast(title="Bu masaüstünde XWayland yok, sabitlenemiyor"))
+            return
+        action.set_state(GLib.Variant("b", on))
+        self.settings[key] = on
+        save_settings(self.settings)
+        if self.x11_id():
+            self.apply_pin()
+            GLib.timeout_add(300, self.apply_pin)  # bazen ilk istek kaçabiliyor
+        elif on:
+            app = self.get_application()
+            app.restart = True
+            app.quit()
+
+    def x11_id(self):
+        s = self.get_surface()
+        return s.get_xid() if s and hasattr(s, "get_xid") else 0
+
+    def apply_pin(self):
+        xid = self.x11_id()
+        if xid:
+            x11_state(xid, "_NET_WM_STATE_ABOVE", self.settings["above"])
+            x11_state(xid, "_NET_WM_STATE_STICKY", self.settings["sticky"])
+        return False
 
     # --- diğer
 
@@ -1034,6 +1495,8 @@ class Window(Adw.ApplicationWindow):
 
     def tick(self):
         now = datetime.now()
+        self.clock_lbl.set_label(f"{now:%H:%M}")
+        self.tick_timers()
         if now.date() != self.last_day:
             self.last_day = now.date()
             self.refresh()
@@ -1054,7 +1517,8 @@ class Window(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         g = Adw.PreferencesGroup()
         for name, keys in (("Yeni iş", "Ctrl N"), ("Ara", "Ctrl F"), ("Silineni geri al", "Ctrl Shift Z"),
-                           ("Görünüm değiştir", "Alt 1–4"), ("Seçili işi sil", "Delete"), ("Çık", "Ctrl Q")):
+                           ("Görünüm değiştir", "Alt 1–5"), ("Seçili işin menüsü", "Shift F10"),
+                           ("Seçili işi sil", "Delete"), ("Çık", "Ctrl Q")):
             r = Adw.ActionRow(title=name)
             r.add_suffix(label(keys, "meta"))
             g.add(r)
@@ -1078,12 +1542,17 @@ class Window(Adw.ApplicationWindow):
 class App(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID)
-        self.store = None
+        self.store = self.win = None
+        self.restart = False
         self.css = Gtk.CssProvider()
 
     def do_startup(self):
         Adw.Application.do_startup(self)
         self.store = Store()
+        if "X11" in type(Gdk.Display.get_default()).__name__:
+            # Pencere yüzeyi oluşmadan yüklenmeli, yoksa get_xid görünmez.
+            gi.require_version("GdkX11", "4.0")
+            from gi.repository import GdkX11  # noqa: F401
         here = Path(__file__).resolve().parent
         Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(str(here / "data"))
         Gtk.StyleContext.add_provider_for_display(
@@ -1093,8 +1562,12 @@ class App(Adw.Application):
         q = Gio.SimpleAction.new("quit", None)
         q.connect("activate", lambda *_: self.quit())
         self.add_action(q)
+        for resp in ("stop", "more", "done"):
+            a = Gio.SimpleAction.new(f"alarm-{resp}", GLib.VariantType("s"))
+            a.connect("activate", lambda _a, v, x=resp: self.win and self.win.answer(v.get_string(), x))
+            self.add_action(a)
         for act, key in (("app.quit", "<Ctrl>q"), ("win.new", "<Ctrl>n"), ("win.find", "<Ctrl>f"),
-                         ("win.undo", "<Ctrl><Shift>z"), *((f"win.view{i}", f"<Alt>{i}") for i in range(1, 5))):
+                         ("win.undo", "<Ctrl><Shift>z"), *((f"win.view{i}", f"<Alt>{i}") for i in range(1, 6))):
             self.set_accels_for_action(act, [key])
 
     def restyle(self, *_):
@@ -1104,9 +1577,10 @@ class App(Adw.Application):
             w.sky.set_ground(tok["ground"])
 
     def do_activate(self):
-        win = self.get_active_window()
+        win = self.win
         if not win:
-            win = Window(self)
+            win = self.win = Window(self)
+            win.connect("destroy", lambda *_: setattr(self, "win", None))
             win.sky.set_ground((DARK if self.get_style_manager().get_dark() else LIGHT)["ground"])
         win.present()
         win.tick()
@@ -1115,4 +1589,10 @@ class App(Adw.Application):
 if __name__ == "__main__":
     GLib.set_prgname(APP_ID)
     GLib.set_application_name("Alaca")
-    sys.exit(App().run(sys.argv))
+    app = App()
+    code = app.run(sys.argv)
+    if app.restart:  # hep üstte / sabitle açıldı: X11 ile yeniden başla
+        if FORCED_X11:
+            os.environ.pop("GDK_BACKEND", None)
+        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
+    sys.exit(code)
