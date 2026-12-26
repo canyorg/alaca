@@ -7,15 +7,19 @@ public class W {
   delegate bool CB(IntPtr h, IntPtr l);
   [DllImport("user32.dll")] static extern bool EnumWindows(CB c, IntPtr l);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
   public static List<string> List() {
     var o = new List<string>();
     EnumWindows((h, l) => { var s = new StringBuilder(200); GetWindowTextW(h, s, 200);
-      if (IsWindowVisible(h) && s.Length > 0) o.Add(h + " " + s); return true; }, IntPtr.Zero);
+      if (IsWindowVisible(h) && s.Length > 0) {
+        uint p; GetWindowThreadProcessId(h, out p); var c = new StringBuilder(200); GetClassNameW(h, c, 200);
+        o.Add("pid " + p + " class " + c + " title " + s); } return true; }, IntPtr.Zero);
     return o;
   }
-  public static bool Open() { foreach (var s in List()) if (s.EndsWith(" Alaca")) return true; return false; }
+  public static bool Open(int pid) { foreach (var s in List()) if (s.StartsWith("pid " + pid + " ") && s.EndsWith(" title Alaca")) return true; return false; }
 }
 "@
 New-Item -ItemType Directory -Force shots | Out-Null
@@ -49,14 +53,16 @@ Check (([W]::GetWindowLong($p.MainWindowHandle, -20) -band 8) -ne 0) "always on 
 Shot "running"
 $q = Start-Process "$dir\Alaca.exe" -PassThru
 Check ($q.WaitForExit(15000)) "second start hands over to the first"
+Start-Sleep 3  # the first one answers within a second
+[W]::List()
 $p.CloseMainWindow() | Out-Null
 Start-Sleep 2
 $p.Refresh()
 Check (-not $p.HasExited) "closing with a timer keeps it running"
-Check (-not [W]::Open()) "closing with a timer hides the window"
+Check (-not [W]::Open($p.Id)) "closing with a timer hides the window"
 Start-Sleep 20
 $p.Refresh()
-Check ([W]::Open()) "window comes back when the time is up"
+Check ([W]::Open($p.Id)) "window comes back when the time is up"
 Shot "alarm"
 $saved = Get-Content "$data\tasks.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 Check ($saved.tasks[0].timer_end -eq 0) "tasks are saved"
