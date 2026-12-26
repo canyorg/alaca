@@ -11,7 +11,7 @@
 Fedora 40 ve üstü:
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/releases/download/v1.0/alaca-1.0-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.0-1.noarch.rpm
 ```
 
 Kaynaktan çalıştırmak için:
