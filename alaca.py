@@ -20,8 +20,10 @@ WINDOWS = sys.platform == "win32"
 HERE = Path(getattr(sys, "_MEIPASS", None) or Path(__file__).resolve().parent)
 sys.path.insert(0, str(HERE))
 
+import goals as gl  # noqa: E402
 import i18n  # noqa: E402
-from i18n import _, add_month, duration, fold, parse, when, when_long  # noqa: E402
+from goals import Goal  # noqa: E402
+from i18n import _, add_month, duration, fold, parse, parse_goal, when, when_long  # noqa: E402
 
 CONFIG = (Path(os.environ["LOCALAPPDATA"]) if WINDOWS else
           Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")) / "alaca" / "settings.json"
@@ -63,7 +65,7 @@ if WINDOWS:
     import winapi
 
 APP_ID = "io.github.canyorg.Alaca"
-VERSION = "1.2"
+VERSION = "1.3"
 
 REPEATS = {"": "Never", "daily": "Every day", "weekly": "Every week", "monthly": "Every month"}
 
@@ -93,6 +95,7 @@ class Task:
     timer_end: float = 0    # when a running timer ends (epoch)
     timer_left: float = 0   # seconds left on a paused timer
     timer_total: float = 0
+    goal: str = ""          # the goal (its series) this task is a step of
     timer_warned: int = 0   # last warning given (10 or 5 minutes)
 
     def __post_init__(self):
@@ -146,7 +149,7 @@ class Task:
 class Store:
     def __init__(self, path=None):
         self.path = path or Path(GLib.get_user_data_dir()) / "alaca" / "tasks.json"
-        self.tasks = []
+        self.tasks, self.goals = [], []
         self.recovered = False
         old = Path(GLib.get_user_data_dir()) / "ufuk" / "tasks.json"  # the app's first name
         if path is None and not self.path.exists() and old.exists():
@@ -159,17 +162,22 @@ class Store:
                 self.tasks = [Task(**{k: v for k, v in t.items() if k in known})
                               for t in raw["tasks"]]
                 for t in self.tasks:
-                    t.day, t.done_day  # bozuk tarih varsa burada yakala
+                    t.day, t.done_day  # a broken date should fail here
+                known = {f.name for f in fields(Goal)}
+                self.goals = [Goal(**{k: v for k, v in g.items() if k in known}) for g in raw.get("goals", [])]
+                for g in self.goals:
+                    g.first, g.done_day
             except (ValueError, KeyError, TypeError, AttributeError):
                 # Never overwrite an unreadable file, set it aside.
                 self.path.rename(self.path.with_suffix(f".broken-{datetime.now():%Y%m%d%H%M%S}.json"))
-                self.tasks, self.recovered = [], True
+                self.tasks, self.goals, self.recovered = [], [], True
 
     def save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"version": 1, "tasks": [asdict(t) for t in self.tasks]}, f,
+            json.dump({"version": 2, "tasks": [asdict(t) for t in self.tasks],
+                       "goals": [asdict(g) for g in self.goals]}, f,
                       ensure_ascii=False, indent=1)
             f.flush()
             os.fsync(f.fileno())
@@ -178,9 +186,27 @@ class Store:
     def get(self, tid):
         return next((t for t in self.tasks if t.id == tid), None)
 
+    def goal(self, gid):
+        return next((g for g in self.goals if g.id == gid), None)
+
+    def goal_of(self, t):
+        return gl.current(self.goals, t.goal, date.today()) if t.goal else None
+
+    def goals_now(self):
+        td = date.today()
+        return [g for g in self.goals if g.place(td) == "now"]
+
+    def goals_left_over(self):
+        td = date.today()
+        return [g for g in self.goals if g.place(td) == "past" and not g.done and not g.repeat
+                and not any(o.series == g.series and o.first > g.first for o in self.goals)]
+
     def set_done(self, t, done):
         if done == t.done:
             return
+        g = self.goal_of(t)
+        if g:
+            g.set_count(g.count + (1 if done else -1))
         if done:
             t.done_at = datetime.now().isoformat(timespec="seconds")
             t.clear_timer()
@@ -193,7 +219,7 @@ class Store:
                     d = (add_month(base, i) if t.repeat == "monthly" else
                          base + timedelta(days=i * (7 if t.repeat == "weekly" else 1)))
                 nxt = Task(t.title, note=t.note, date=d.isoformat(), time=t.time, tag=t.tag,
-                           important=t.important, repeat=t.repeat)
+                           important=t.important, repeat=t.repeat, goal=t.goal)
                 t.next_id = nxt.id
                 self.tasks.append(nxt)
         else:
@@ -450,6 +476,8 @@ window.alaca { background: $ground; color: $ink; }
        color: $soft; font-weight: 600; }
 .tab:hover { background: $hover; }
 .tab:checked { color: $ink; background: none; }
+.narrow .tab { padding: 5px 4px; }
+.narrow .tab .n { font-size: 0; }
 .tab .bar { min-height: 3px; border-radius: 3px; background: transparent; transition: background 180ms; }
 .tab:checked .bar { background: $fill; }
 .tab .n { color: $soft; font-weight: 500; font-feature-settings: "tnum"; }
@@ -492,6 +520,20 @@ checkbutton.sun > check:checked { background: $fill; border-color: $fill; color:
 .chip { background: $chip; color: $chipink; border-radius: 9px; padding: 3px 7px 3px 10px; min-height: 24px;
         font-size: 13.5px; font-weight: 600; box-shadow: none; }
 .chip:hover { background: mix($chip, $fill, .35); }
+button.ring { background: none; box-shadow: none; padding: 0; min-width: 44px; min-height: 44px; border-radius: 99px;
+    color: $ink; font-size: 12.5px; font-weight: 700; font-feature-settings: "tnum"; }
+button.ring:hover { background: alpha($fill, .18); }
+.goal.past .title { color: $soft; }
+.hint { font-size: 14px; color: $soft; }
+button.step { background: none; box-shadow: none; color: $soft; border-radius: 99px; min-width: 34px; min-height: 34px; padding: 0; }
+button.step:hover { background: alpha($fill, .22); color: $ink; }
+button.carry { background: $chip; color: $chipink; box-shadow: none; border-radius: 9px; padding: 3px 11px; min-height: 26px;
+    font-size: 13.5px; font-weight: 600; }
+button.carry:hover { background: mix($chip, $fill, .35); }
+.period { background: none; box-shadow: none; border: 1px solid $line; border-radius: 9px; padding: 3px 12px; min-height: 26px;
+    font-size: 13.5px; font-weight: 600; color: $soft; }
+.period:hover { background: $hover; }
+.period:checked { background: $chip; border-color: $chip; color: $chipink; }
 .empty-title { font-family: $display;
                font-size: 22px; font-weight: 700; color: $ink; }
 .empty-body { font-size: 15px; color: $soft; }
@@ -587,6 +629,9 @@ class TaskRow(Gtk.ListBoxRow):
             meta.append(label(_(REPEATS[t.repeat]), "meta"))
         if t.tag and show_tag:
             meta.append(label(f"#{t.tag}", "meta", "tag", ellipsize=Pango.EllipsizeMode.END))
+        g = win.store.goal_of(t)
+        if g and g.title != t.title:
+            meta.append(label(f"{_('Goal')}: {g.title}", "meta", ellipsize=Pango.EllipsizeMode.END))
         if t.note:
             meta.append(label(t.note.strip().split("\n")[0], "meta",
                               ellipsize=Pango.EllipsizeMode.END))
@@ -644,6 +689,182 @@ class TaskRow(Gtk.ListBoxRow):
             win.delete(self.task)
             return True
         return False
+
+
+class Ring(Gtk.Button):
+    """Shows how far a goal is; a click adds one, a click on a full ring takes it back."""
+
+    def __init__(self, win, g):
+        super().__init__(valign=Gtk.Align.START, tooltip_text=_("Not reached yet") if g.done else _("One more done"))
+        self.add_css_class("ring")
+        self.update_property([Gtk.AccessibleProperty.LABEL], [f"{g.title}, {_('{n} of {of}', n=g.count, of=g.target)}"])
+        size = 26 if g.target == 1 else 36
+        area = Gtk.DrawingArea(content_width=size, content_height=size, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        tok = DARK if Adw.StyleManager.get_default().get_dark() else LIGHT
+
+        def draw(_a, cr, w, h):
+            line = 2 if g.target == 1 else 3.6
+            rad, x, y = (min(w, h) - line) / 2, w / 2, h / 2
+            cr.set_line_width(line)
+            if g.done:
+                cr.set_source_rgb(*_rgb(tok["fill"]))
+                cr.arc(x, y, rad + line / 2, 0, math.tau)
+                cr.fill()
+                cr.set_source_rgb(*_rgb(tok["tick"]))
+                cr.set_line_width(size / 11)
+                cr.set_line_cap(cairo.LINE_CAP_ROUND)
+                cr.set_line_join(cairo.LINE_JOIN_ROUND)
+                k = size / 26
+                cr.move_to(x - 5 * k, y + .3 * k)
+                cr.line_to(x - 1.6 * k, y + 3.8 * k)
+                cr.line_to(x + 5.2 * k, y - 3.8 * k)
+                cr.stroke()
+                return
+            cr.set_source_rgb(*_rgb(tok["ring"] if g.target == 1 else tok["line"]))
+            cr.arc(x, y, rad, 0, math.tau)
+            cr.stroke()
+            if g.count:
+                cr.set_source_rgb(*_rgb(tok["fill"]))
+                cr.set_line_cap(cairo.LINE_CAP_ROUND)
+                cr.arc(x, y, rad, -math.pi / 2, -math.pi / 2 + math.tau * g.count / g.target)
+                cr.stroke()
+        area.set_draw_func(draw)
+        over = Gtk.Overlay(child=area)
+        if g.target > 1 and not g.done:
+            over.add_overlay(Gtk.Label(label=str(g.count), halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER))
+        self.set_child(over)
+        self.connect("clicked", lambda *_a: win.count_goal(g, -1 if g.done else 1))
+
+
+class GoalRow(Gtk.ListBoxRow):
+    def __init__(self, win, g, show_period=False):
+        super().__init__()
+        self.goal = g
+        place = g.place(date.today())
+        for c in ("task", "goal", place):
+            self.add_css_class(c)
+        if g.done:
+            self.add_css_class("finished")
+        box = Gtk.Box(margin_start=1, margin_end=8)
+        box.append(Ring(win, g))
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, hexpand=True, valign=Gtk.Align.CENTER,
+                      margin_top=10, margin_bottom=10, margin_start=5)
+        col.append(label(g.title, "title", wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR))
+        meta = Gtk.Box(spacing=12)
+        if show_period or place == "past":
+            meta.append(label(i18n.span(g.period, g.first, g.last), "meta"))
+        if g.target > 1:
+            meta.append(label(_("{n} of {of}", n=g.count, of=g.target), "meta"))
+        if g.repeat:
+            meta.append(label(_({"week": "Every week", "month": "Every month"}.get(g.period, "Every year")), "meta"))
+            run = gl.streak(win.store.goals, g)
+            if run > 1:
+                meta.append(label(i18n.in_a_row(run, g.period), "meta", "tag"))
+        if any(t.goal == g.series and not t.done for t in win.store.today_open()) and not g.done and place == "now":
+            meta.append(label(_("Step planned for today"), "meta", "tag"))
+        if g.note:
+            meta.append(label(g.note.strip().split("\n")[0], "meta", ellipsize=Pango.EllipsizeMode.END))
+        if meta.get_first_child():
+            col.append(meta)
+        box.append(col)
+        if place == "past" and not g.done:
+            b = Gtk.Button(label=_("Carry over"), valign=Gtk.Align.CENTER)
+            b.add_css_class("carry")
+            b.connect("clicked", lambda *_a: win.move_goal(g, 0))
+            box.append(b)
+        elif place == "now" and not g.done:
+            b = Gtk.Button(icon_name="list-add-symbolic", valign=Gtk.Align.CENTER, tooltip_text=_("Plan a step for today"))
+            b.add_css_class("step")
+            b.connect("clicked", lambda *_a: win.plan_step(g))
+            box.append(b)
+        self.set_child(box)
+
+        rc = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
+        rc.connect("pressed", lambda _g, _n, x, y: win.goal_menu(self, x, y))
+        self.add_controller(rc)
+        lp = Gtk.GestureLongPress(touch_only=True)
+        lp.connect("pressed", lambda _g, x, y: win.goal_menu(self, x, y))
+        self.add_controller(lp)
+        keys = Gtk.EventControllerKey()
+        keys.connect("key-pressed", self._key, win)
+        self.add_controller(keys)
+
+    def _key(self, _c, val, _code, state, win):
+        if val == Gdk.KEY_Menu or (val == Gdk.KEY_F10 and state & Gdk.ModifierType.SHIFT_MASK):
+            win.goal_menu(self, 60, self.get_height() / 2)
+            return True
+        if val == Gdk.KEY_Delete:
+            win.delete_goal(self.goal)
+            return True
+        return False
+
+
+class GoalDialog(Adw.Dialog):
+    def __init__(self, win, g):
+        super().__init__(title=_("Edit goal"), content_width=440)
+        self.win, self.g = win, g
+        page = Adw.PreferencesPage()
+        a = Adw.PreferencesGroup()
+        self.title_row = Adw.EntryRow(title=_("Goal"), text=g.title)
+        self.title_row.connect("entry-activated", self.save)
+        a.add(self.title_row)
+        page.add(a)
+        b = Adw.PreferencesGroup()
+        self.period_row = Adw.ComboRow(title=_("Period"), model=Gtk.StringList.new([_("Week"), _("Month"), _("Year")]))
+        self.period_row.set_selected(gl.PERIODS.index(g.period))
+        self.target_row = Adw.SpinRow.new_with_range(1, 999, 1)
+        self.target_row.set_title(_("How many times"))
+        self.target_row.set_value(g.target)
+        self.count_row = Adw.SpinRow.new_with_range(0, 9999, 1)
+        self.count_row.set_title(_("Done so far"))
+        self.count_row.set_value(g.count)
+        self.repeat_row = Adw.SwitchRow(title=_("Comes back every time"), active=g.repeat)
+        for row in (self.period_row, self.target_row, self.count_row, self.repeat_row):
+            b.add(row)
+        page.add(b)
+        c = Adw.PreferencesGroup(title=_("Note"))
+        self.note = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, height_request=84, accepts_tab=False)
+        self.note.add_css_class("note")
+        self.note.get_buffer().set_text(g.note)
+        c.add(self.note)
+        page.add(c)
+        d = Adw.PreferencesGroup()
+        rm = Gtk.Button(label=_("Delete"), halign=Gtk.Align.CENTER)
+        rm.add_css_class("destructive-action")
+        rm.add_css_class("pill")
+        rm.connect("clicked", lambda *_a: (self.close(), win.delete_goal(g)))
+        d.add(rm)
+        page.add(d)
+        bar = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        cancel = Gtk.Button(label=_("Cancel"))
+        cancel.connect("clicked", lambda *_a: self.close())
+        save = Gtk.Button(label=_("Save"))
+        save.add_css_class("suggested-action")
+        save.connect("clicked", self.save)
+        bar.pack_start(cancel)
+        bar.pack_end(save)
+        view = Adw.ToolbarView(content=page)
+        view.add_top_bar(bar)
+        self.set_child(view)
+
+    def save(self, *_args):
+        title = self.title_row.get_text().strip()
+        if not title:
+            self.title_row.add_css_class("error")
+            self.title_row.grab_focus()
+            return
+        g, buf = self.g, self.note.get_buffer()
+        period = gl.PERIODS[self.period_row.get_selected()]
+        if period != g.period:
+            nxt = g.place(date.today()) == "next"
+            g.period = period
+            g.start = gl.start_of(period, date.today(), int(nxt)).isoformat()
+        g.title, g.target, g.repeat = title, int(self.target_row.get_value()), self.repeat_row.get_active()
+        g.note = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False).strip()
+        g.set_count(int(self.count_row.get_value()))
+        self.win.store.save()
+        self.close()
+        self.win.refresh()
 
 
 class EditDialog(Adw.Dialog):
@@ -758,10 +979,10 @@ class EditDialog(Adw.Dialog):
 
 
 class Window(Adw.ApplicationWindow):
-    VIEWS = [("today", "Today"), ("tomorrow", "Tomorrow"), ("soon", "Upcoming"), ("all", "All"), ("done", "Done")]
+    VIEWS = [("today", "Today"), ("tomorrow", "Tomorrow"), ("soon", "Upcoming"), ("goals", "Goals"), ("all", "All"), ("done", "Done")]
 
     def __init__(self, app):
-        super().__init__(application=app, title="Alaca", default_width=500, default_height=720)
+        super().__init__(application=app, title="Alaca", default_width=540, default_height=760)
         self.set_size_request(400, 480)
         self.add_css_class("alaca")
         self.store = app.store
@@ -845,7 +1066,8 @@ class Window(Adw.ApplicationWindow):
                                 margin_bottom=16)
         self.list.add_css_class("tasks")
         self.list.connect("row-activated",
-                          lambda _l, r: isinstance(r, TaskRow) and EditDialog(self, r.task).present(self))
+                          lambda _l, r: EditDialog(self, r.task).present(self) if isinstance(r, TaskRow) else
+                          GoalDialog(self, r.goal).present(self))
         self.empty_t = label("", "empty-title", justify=Gtk.Justification.CENTER)
         self.empty_b = label("", "empty-body", wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=36)
         for l in (self.empty_t, self.empty_b):
@@ -878,8 +1100,27 @@ class Window(Adw.ApplicationWindow):
         strip = Gtk.ScrolledWindow(child=self.chips, hscrollbar_policy=Gtk.PolicyType.EXTERNAL,
                                    vscrollbar_policy=Gtk.PolicyType.NEVER, hexpand=True)
         self.chip_rev = Gtk.Revealer(child=strip, transition_type=Gtk.RevealerTransitionType.SLIDE_UP)
+        # Which period a new goal is for; only shown among the goals
+        self.goal_period, self.goal_next, self.step_of = "week", False, ""
+        self.period_btns, first = {}, None
+        periods = Gtk.Box(spacing=6, margin_bottom=8)
+        for key, name in (("week", "Week"), ("month", "Month"), ("year", "Year")):
+            b = Gtk.ToggleButton(label=_(name), group=first)
+            first = first or b
+            b.add_css_class("period")
+            b.set_active(key == "week")
+            b.connect("toggled", lambda b, k=key: b.get_active() and self.pick_period(period=k))
+            periods.append(b)
+            self.period_btns[key] = b
+        self.next_btn = Gtk.ToggleButton(label=_("Next"), tooltip_text=_("Plan it for the next week, month or year"),
+                                         margin_start=8)
+        self.next_btn.add_css_class("period")
+        self.next_btn.connect("toggled", lambda b: self.pick_period(nxt=b.get_active()))
+        periods.append(self.next_btn)
+        self.period_rev = Gtk.Revealer(child=periods, transition_type=Gtk.RevealerTransitionType.SLIDE_UP)
         bottom = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_start=16, margin_end=16,
                          margin_top=6, margin_bottom=16)
+        bottom.append(self.period_rev)
         bottom.append(self.chip_rev)
         bottom.append(comp)
 
@@ -888,6 +1129,10 @@ class Window(Adw.ApplicationWindow):
         for w in (top, self.clamp(tabs), self.clamp(rev), self.toasts, self.clamp(bottom)):
             main.append(w)
         self.set_content(main)
+        slim = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 515px"))
+        slim.connect("apply", lambda *_a: self.add_css_class("narrow"))
+        slim.connect("unapply", lambda *_a: self.remove_css_class("narrow"))
+        self.add_breakpoint(slim)
 
         for name, fn in (("clear-done", self.clear_done), ("about", self.about),
                          ("shortcuts", self.shortcuts), ("undo", self.undo),
@@ -912,6 +1157,13 @@ class Window(Adw.ApplicationWindow):
         a.connect("activate", lambda _a, v: self.with_task(v[0], lambda t: self.set_timer(t, v[1] * 60)))
         self.add_action(a)
         self.settings = load_settings()
+        for name, fn in (("g-step", self.plan_step), ("g-less", lambda g: self.count_goal(g, -1)),
+                         ("g-more", lambda g: self.count_goal(g, 1)), ("g-now", lambda g: self.move_goal(g, 0)),
+                         ("g-next", lambda g: self.move_goal(g, 1)), ("g-delete", self.delete_goal),
+                         ("g-edit", lambda g: GoalDialog(self, g).present(self))):
+            a = Gio.SimpleAction.new(name, GLib.VariantType("s"))
+            a.connect("activate", lambda _a, v, f=fn: (g := self.store.goal(v.get_string())) and f(g))
+            self.add_action(a)
         for key in ("above", "sticky"):
             a = Gio.SimpleAction.new_stateful(key, None, GLib.Variant("b", self.settings[key]))
             a.connect("activate", self.on_pin)
@@ -941,12 +1193,20 @@ class Window(Adw.ApplicationWindow):
 
     def show_view(self, key):
         self.view = key
+        if key != "today":
+            self.step_of = ""
+        goals = key == "goals"
+        self.period_rev.set_reveal_child(goals)
+        self.entry.set_placeholder_text(_("Go running 3x every week") if goals else _("Tomorrow 15:30 dentist #health"))
+        self.entry.update_property([Gtk.AccessibleProperty.LABEL], [_("New goal") if goals else _("New task")])
         self.refresh()
         self.scroll.get_vadjustment().set_value(0)
         self.on_typing()
 
     def refresh(self):
         s, today = self.store, date.today()
+        if gl.roll(s.goals, today):
+            s.save()
         op, done = s.today_open(), s.today_done()
         self.clock_lbl.set_label(f"{datetime.now():%H:%M}")
         self.day_lbl.set_label(i18n.day_month(today))
@@ -964,7 +1224,8 @@ class Window(Adw.ApplicationWindow):
         opened = s.open()
         soon = [t for t in opened if t.day and t.day > today]
         tmr = [t for t in soon if t.day == today + timedelta(days=1)]
-        for k, n in (("today", len(op)), ("tomorrow", len(tmr)), ("soon", len(soon)), ("all", len(opened))):
+        for k, n in (("today", len(op)), ("tomorrow", len(tmr)), ("soon", len(soon)), ("all", len(opened)),
+                     ("goals", sum(not g.done for g in s.goals_now()))):
             self.tabs[k][1].set_label(str(n) if n else "")
 
         groups = []  # (heading, tasks, show date, show tag)
@@ -973,7 +1234,8 @@ class Window(Adw.ApplicationWindow):
             hit = [t for t in opened + sorted((t for t in s.tasks if t.done), key=lambda t: t.done_at,
                                               reverse=True)
                    if q in fold(f"{t.title} {t.note} #{t.tag}")]
-            groups = [("", hit, True, True)]
+            groups = [("", hit, True, True),
+                      (_("Goals"), [g for g in s.goals if q in fold(f"{g.title} {g.note}")], True, True)]
         elif self.view == "today":
             groups = [("", op, False, True), (_("Finished today"), done, False, True)]
         elif self.view == "tomorrow":
@@ -987,13 +1249,17 @@ class Window(Adw.ApplicationWindow):
             rest = [t for t in opened if not t.tag]
             groups = [(f"#{tag}", [t for t in opened if t.tag == tag], True, False) for tag in tags]
             groups.append((_("No tag") if tags else "", rest, True, True))
-        else:
-            al = sorted((t for t in s.tasks if t.done), key=lambda t: t.done_at, reverse=True)
+        elif self.view == "done":
+            al = sorted([t for t in s.tasks if t.done] + [g for g in s.goals if g.done and g.done_at], key=lambda t: t.done_at, reverse=True)
             for d in dict.fromkeys(t.done_day for t in al):
                 groups.append((when(d, today), [t for t in al if t.done_day == d], False, True))
 
         self.close_menu()
         self.list.remove_all()
+        if self.view == "goals" and not q:
+            self.show_goals(today)
+            self.stack.set_visible_child_name("list")
+            return
         shown = 0
         for name, items, sd, st in groups:
             if not items:
@@ -1004,7 +1270,7 @@ class Window(Adw.ApplicationWindow):
                                   margin_bottom=4))
                 self.list.append(r)
             for t in items:
-                self.list.append(TaskRow(self, t, sd, st))
+                self.list.append(TaskRow(self, t, sd, st) if isinstance(t, Task) else GoalRow(self, t, True))
                 shown += 1
         if not shown:
             title, body = {
@@ -1017,6 +1283,42 @@ class Window(Adw.ApplicationWindow):
             self.empty_t.set_label(title)
             self.empty_b.set_label(body)
         self.stack.set_visible_child_name("list" if shown else "empty")
+
+    def show_goals(self, today):
+        s = self.store
+        order = lambda g: (g.done, g.created)  # noqa: E731
+
+        def heading(name, sub="", right="", first=False):
+            box = Gtk.Box(spacing=9, margin_start=12, margin_end=14, margin_top=10 if first else 18, margin_bottom=2)
+            box.append(label(name, "group"))
+            box.append(label(sub, "meta", hexpand=True, valign=Gtk.Align.BASELINE_FILL))
+            box.append(label(right, "meta"))
+            self.list.append(Gtk.ListBoxRow(activatable=False, selectable=False, focusable=False, child=box))
+
+        old = sorted(s.goals_left_over(), key=lambda g: (g.start, g.created))
+        if old:
+            heading(_("Left over"), first=True)
+            for g in old:
+                self.list.append(GoalRow(self, g))
+        hints = {"week": "What do you want to have done by Sunday?", "month": "What should this month be about?",
+                 "year": "What will you be glad to have done this year?"}
+        for i, p in enumerate(gl.PERIODS):
+            a = gl.start_of(p, today)
+            b = gl.end_of(p, a)
+            mine = sorted((g for g in s.goals_now() if g.period == p), key=order)
+            heading(_(f"This {p}"), f"{i18n.span(p, a, b)}, {i18n.days_left((b - today).days + 1)}",
+                    f"{sum(g.done for g in mine)}/{len(mine)}" if mine else "", first=not old and not i)
+            for g in mine:
+                self.list.append(GoalRow(self, g))
+            if not mine:
+                self.list.append(Gtk.ListBoxRow(activatable=False, selectable=False, focusable=False, child=label(
+                    _(hints[p]), "hint", wrap=True, margin_start=12, margin_end=12, margin_top=4, margin_bottom=6)))
+        for p in gl.PERIODS:
+            coming = sorted((g for g in s.goals if g.period == p and g.place(today) == "next"), key=lambda g: g.created)
+            if coming:
+                heading(_(f"Next {p}"), i18n.span(p, coming[0].first, coming[0].last))
+                for g in coming:
+                    self.list.append(GoalRow(self, g))
 
     def on_toggle(self, row, active):
         t = row.task
@@ -1044,11 +1346,23 @@ class Window(Adw.ApplicationWindow):
         text = self.entry.get_text()
         if not text.strip():
             self.ignore.clear()
-        title, f = parse(text, ignore=self.ignore)
+        goals = self.view == "goals"
+        title, f = (parse_goal if goals else parse)(text, ignore=self.ignore)
         self.add_btn.set_sensitive(bool(title))
         while child := self.chips.get_first_child():
             self.chips.remove(child)
         items = []
+        if goals:
+            p = f.get("period")
+            if p:
+                name = f"Every {p}" if f.get("repeat") else f"Next {p}" if f.get("next") else f"This {p}"
+                items.append(("period", _(name)))
+            if "target" in f:
+                items.append(("target", f"{f['target']}×"))
+            f = {}
+        elif self.step_of:
+            g = gl.current(self.store.goals, self.step_of, date.today())
+            items.append(("goal", f"{_('Goal')}: {g.title}"))
         if "date" in f:
             items.append(("date", when(f["date"])))
         if "time" in f:
@@ -1069,19 +1383,46 @@ class Window(Adw.ApplicationWindow):
             b.connect("clicked", self.drop_chip, kind)
             self.chips.append(b)
         self.chip_rev.set_reveal_child(bool(items))
+        self.period_rev.set_reveal_child(goals and not any(k == "period" for k, _t in items))
 
     def drop_chip(self, _b, kind):
-        self.ignore.add(kind)
+        if kind == "goal":
+            self.step_of = ""
+        else:
+            self.ignore.add(kind)
         self.on_typing()
         self.entry.grab_focus_without_selecting()
 
+    def pick_period(self, period=None, nxt=None):
+        self.goal_period = period or self.goal_period
+        self.goal_next = self.goal_next if nxt is None else nxt
+        self.entry.grab_focus_without_selecting()
+
+    def add_goal(self):
+        title, f = parse_goal(self.entry.get_text(), ignore=self.ignore)
+        if not title:
+            return
+        p = f.get("period", self.goal_period)
+        nxt = f.get("next", False) if "period" in f else self.goal_next
+        self.store.goals.append(Goal(title, p, gl.start_of(p, date.today(), int(nxt)).isoformat(),
+                                     f.get("target", 1), repeat=f.get("repeat", False)))
+        self.store.save()
+        self.entry.set_text("")
+        self.search_btn.set_active(False)
+        self.refresh()
+        self.entry.grab_focus()
+
     def add(self, *_args):
+        if self.view == "goals":
+            self.add_goal()
+            return
         title, f = parse(self.entry.get_text(), ignore=self.ignore)
         if not title:
             return
         d = f.get("date") or self.defaults()
         t = Task(title, date=d.isoformat() if d else "", time=f.get("time", ""), tag=f.get("tag", ""),
-                 important=f.get("important", False), repeat=f.get("repeat", ""))
+                 important=f.get("important", False), repeat=f.get("repeat", ""), goal=self.step_of)
+        self.step_of = ""
         # No instant reminder for a time that has already passed.
         t.notified = bool(t.time) and f"{t.date}T{t.time}" <= f"{datetime.now():%Y-%m-%dT%H:%M}"
         self.store.tasks.append(t)
@@ -1129,6 +1470,85 @@ class Window(Adw.ApplicationWindow):
             self.store.save()
             self.refresh()
 
+    # --- goals
+
+    def count_goal(self, g, by):
+        was = g.done
+        g.set_count(g.count + by)
+        self.store.save()
+        self.refresh()
+        if g.done and not was:
+            self.toasts.add_toast(Adw.Toast(title=_("Goal reached: {title}", title=g.title), timeout=4, use_markup=False))
+
+    def plan_step(self, g):
+        """Off to today's list, with the goal attached to whatever is typed next."""
+        self.tabs["today"][0].set_active(True)
+        self.step_of = g.series
+        self.entry.set_text(g.title)
+        self.on_typing()
+        self.entry.grab_focus()
+        self.entry.select_region(0, -1)
+
+    def move_goal(self, g, offset):
+        old = (g.start, g.repeat)
+        g.start = gl.start_of(g.period, date.today(), offset).isoformat()
+
+        def back():
+            g.start, g.repeat = old
+        self.undos.append(back)
+        self.store.save()
+        self.refresh()
+        where = _(f"{'Next' if offset else 'This'} {g.period}")
+        self.toasts.add_toast(Adw.Toast(title=_("“{title}” moved: {where}", title=g.title, where=where), timeout=6,
+                                        button_label=_("Undo"), action_name="win.undo", use_markup=False))
+
+    def delete_goal(self, g):
+        if g not in self.store.goals:
+            return
+        # Older copies must not bring a deleted repeating goal back next week.
+        others = [o for o in self.store.goals if o.series == g.series and o is not g and o.repeat]
+        self.store.goals.remove(g)
+        for o in others:
+            o.repeat = False
+
+        def back():
+            self.store.goals.append(g)
+            for o in others:
+                o.repeat = True
+        self.undos.append(back)
+        self.store.save()
+        self.refresh()
+        self.toasts.add_toast(Adw.Toast(title=_("“{title}” deleted", title=g.title), button_label=_("Undo"),
+                                        action_name="win.undo", timeout=6, use_markup=False))
+
+    def goal_menu(self, row, x, y):
+        g, place = row.goal, row.goal.place(date.today())
+
+        def item(name, act):
+            i = Gio.MenuItem.new(name, None)
+            i.set_action_and_target_value(f"win.{act}", GLib.Variant("s", g.id))
+            return i
+
+        menu, a, b, c = (Gio.Menu() for _i in range(4))
+        if place == "now" and not g.done:
+            a.append_item(item(_("Plan a step for today"), "g-step"))
+            a.append_item(item(_("One more done"), "g-more"))
+        if g.count:
+            a.append_item(item(_("One less"), "g-less"))
+        if not g.done:
+            if place == "past":
+                b.append_item(item(_("Carry over"), "g-now"))
+            elif place == "next":
+                b.append_item(item(_("Bring it forward to now"), "g-now"))
+            if place != "next" and not g.repeat:
+                b.append_item(item(_(f"Move to next {g.period}"), "g-next"))
+        c.append_item(item(_("Edit"), "g-edit"))
+        c.append_item(item(_("Delete"), "g-delete"))
+        for part in (a, b, c):
+            if part.get_n_items():
+                menu.append_section(None, part)
+        self.open_menu(row, menu, x, y)
+
     # --- context menu
 
     def with_task(self, tid, fn):
@@ -1173,6 +1593,9 @@ class Window(Adw.ApplicationWindow):
         c.append_item(item(_("Delete"), "t-delete"))
         menu.append_section(None, c)
 
+        self.open_menu(row, menu, x, y)
+
+    def open_menu(self, row, menu, x, y):
         self.close_menu()
         pop = Gtk.PopoverMenu.new_from_model(menu)
         pop.set_parent(row)
@@ -1439,7 +1862,7 @@ class Window(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         g = Adw.PreferencesGroup()
         for name, keys in ((_("New task"), "Ctrl N"), (_("Search"), "Ctrl F"), (_("Undo delete or move"), "Ctrl Shift Z"),
-                           (_("Switch view"), "Alt 1–5"), (_("Menu of selected task"), "Shift F10"),
+                           (_("Switch view"), "Alt 1–6"), (_("Menu of selected task"), "Shift F10"),
                            (_("Delete selected task"), "Delete"), (_("Quit"), "Ctrl Q")):
             r = Adw.ActionRow(title=name)
             r.add_suffix(label(keys, "meta"))
@@ -1451,6 +1874,10 @@ class Window(Adw.ApplicationWindow):
                          (_("#school"), _("Tag")), ("!", _("Important"))):
             h.add(Adw.ActionRow(title=mean, subtitle=ex))
         page.add(h)
+        k = Adw.PreferencesGroup(title=_("Goals"))
+        for ex, mean in ((_("this month, every week, next year"), _("Period")), (_("3x, 12 books"), _("How many times"))):
+            k.add(Adw.ActionRow(title=mean, subtitle=ex))
+        page.add(k)
         v = Adw.ToolbarView(content=page)
         v.add_top_bar(Adw.HeaderBar())
         Adw.Dialog(title=_("Keyboard shortcuts"), content_width=420, child=v).present(self)
@@ -1491,7 +1918,7 @@ class App(Adw.Application):
             a.connect("activate", lambda _a, v, x=resp: self.win and self.win.answer(v.get_string(), x))
             self.add_action(a)
         for act, key in (("app.quit", "<Ctrl>q"), ("win.new", "<Ctrl>n"), ("win.find", "<Ctrl>f"),
-                         ("win.undo", "<Ctrl><Shift>z"), *((f"win.view{i}", f"<Alt>{i}") for i in range(1, 6))):
+                         ("win.undo", "<Ctrl><Shift>z"), *((f"win.view{i}", f"<Alt>{i}") for i in range(1, 7))):
             self.set_accels_for_action(act, [key])
 
     def restyle(self, *_args):

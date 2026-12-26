@@ -9,12 +9,15 @@ Eine Aufgabenliste, in der mit jeder erledigten Aufgabe die Sonne sinkt. Ist all
 ## Was Alaca kann
 
 - **Einfach eintippen.** Aus `Freitag 18:30 Essen mit Jonas #freunde !` wird eine Aufgabe mit Datum, Uhrzeit, Tag und rotem Ausrufezeichen.
+- **Ziele für Woche, Monat und Jahr.** `Jede Woche 3x laufen` zählt bis drei und beginnt nächste Woche von vorn. Plane direkt aus einem Ziel einen Schritt für heute; ist er erledigt, kommt auch das Ziel voran. Was offen bleibt, lässt sich mitnehmen.
 - **Timer.** Rechtsklick auf eine Aufgabe und 10 Minuten, eine Stunde oder ein Ende wie `17:30` wählen. 10 und 5 Minuten vorher kommt ein Hinweis, am Ende klingelt es.
 - Per Rechtsklick **auf morgen verschieben** und bei Bedarf rückgängig machen.
 - **Wiederholungen:** jeden Tag, jede Woche, jeden Monat.
 - **Immer im Vordergrund**, unter Linux auch auf allen Arbeitsflächen.
 - **Vier Sprachen:** Englisch, Türkisch, Deutsch und Russisch. Alaca folgt der Systemsprache, im Menü lässt sie sich ändern.
 - **Privat.** Deine Aufgaben liegen in einer Datei auf deinem Rechner. Kein Konto, kein Internet.
+
+![Ziele, ein Ziel eintippen, einen Schritt für heute planen](docs/de/goals.png)
 
 ![Kontextmenü, Timer, Aufgabe eintippen](docs/de/features.png)
 
@@ -23,14 +26,14 @@ Eine Aufgabenliste, in der mit jeder erledigten Aufgabe die Sonne sinkt. Ist all
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.2-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.3-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.2_all.deb
-sudo apt install ./alaca_1.2_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.3_all.deb
+sudo apt install ./alaca_1.3_all.deb
 ```
 
 Ubuntu 22.04 wird nicht unterstützt: Die libadwaita dort (1.1) ist zu alt, Alaca braucht 1.5.
@@ -50,6 +53,7 @@ Ubuntu 22.04 wird nicht unterstützt: Die libadwaita dort (1.1) ist zu alt, Alac
 | Wiederholung | `jeden Tag`, `jede Woche`, `jeden Monat`, `jeden Montag` |
 | Tag | `#uni` |
 | Wichtig | `!` |
+| Ziele | `3x`, `12 Bücher`, `diesen Monat`, `jede Woche`, `nächstes Jahr` |
 
 Alaca versteht die Sprache, die eingestellt ist. Wird etwas erkannt, das Text bleiben soll, klick auf das × daran.
 
@@ -59,7 +63,7 @@ Alaca versteht die Sprache, die eingestellt ist. Wird etwas erkannt, das Text bl
 | --- | --- |
 | Ctrl+N | Neue Aufgabe |
 | Ctrl+F | Suchen |
-| Alt+1–5 | Ansicht wechseln |
+| Alt+1–6 | Ansicht wechseln |
 | Shift+F10 | Menü der gewählten Aufgabe |
 | Delete | Gewählte Aufgabe löschen |
 | Ctrl+Shift+Z | Löschen oder Verschieben rückgängig |

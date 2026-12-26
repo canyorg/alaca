@@ -34,6 +34,7 @@ T = {
     "Every day": ("Her gün", "Jeden Tag", "Каждый день"),
     "Every week": ("Her hafta", "Jede Woche", "Каждую неделю"),
     "Every month": ("Her ay", "Jeden Monat", "Каждый месяц"),
+    "Every year": ("Her yıl", "Jedes Jahr", "Каждый год"),
     "Never": ("Yok", "Nie", "Нет"),
     "Finished today": ("Bugün bitenler", "Heute erledigt", "Сделано сегодня"),
     "No tag": ("Etiketsiz", "Ohne Tag", "Без тега"),
@@ -159,6 +160,53 @@ T = {
         "İşlerin bittikçe güneş batar. Hepsi bitince evin ışığı yanar.",
         "Mit jeder erledigten Aufgabe sinkt die Sonne. Ist alles geschafft, geht im Haus das Licht an.",
         "С каждым сделанным делом солнце садится. Когда всё готово, в доме загорается свет."),
+    # goals
+    "Goals": ("Hedefler", "Ziele", "Цели"),
+    "Week": ("Hafta", "Woche", "Неделя"),
+    "Month": ("Ay", "Monat", "Месяц"),
+    "Year": ("Yıl", "Jahr", "Год"),
+    "Next": ("Sonraki", "Nächste", "Следующая"),
+    "Plan it for the next week, month or year": (
+        "Sonraki hafta, ay ya da yıl için planla", "Für die nächste Woche, den nächsten Monat oder das nächste Jahr planen",
+        "Запланировать на следующую неделю, месяц или год"),
+    "This week": ("Bu hafta", "Diese Woche", "Эта неделя"),
+    "This month": ("Bu ay", "Dieser Monat", "Этот месяц"),
+    "This year": ("Bu yıl", "Dieses Jahr", "Этот год"),
+    "Next week": ("Gelecek hafta", "Nächste Woche", "Следующая неделя"),
+    "Next month": ("Gelecek ay", "Nächster Monat", "Следующий месяц"),
+    "Next year": ("Gelecek yıl", "Nächstes Jahr", "Следующий год"),
+    "Left over": ("Yarım kalanlar", "Noch offen", "Осталось незаконченным"),
+    "What do you want to have done by Sunday?": (
+        "Pazara kadar neyi bitirmiş olmak istiyorsun?", "Was soll bis Sonntag geschafft sein?",
+        "Что хочется успеть до воскресенья?"),
+    "What should this month be about?": (
+        "Bu ay neye odaklanacaksın?", "Worum soll es diesen Monat gehen?", "Чему посвятить этот месяц?"),
+    "What will you be glad to have done this year?": (
+        "Yıl biterken neyi başarmış olmak istersin?", "Worüber freust du dich am Jahresende?",
+        "Чему вы будете рады в конце года?"),
+    "Go running 3x every week": ("Her hafta 3 kez koşu", "Jede Woche 3x laufen", "Каждую неделю 3 раза бегать"),
+    "New goal": ("Yeni hedef", "Neues Ziel", "Новая цель"),
+    "Edit goal": ("Hedefi düzenle", "Ziel bearbeiten", "Изменить цель"),
+    "Goal": ("Hedef", "Ziel", "Цель"),
+    "Period": ("Süre", "Zeitraum", "Период"),
+    "How many times": ("Kaç kez", "Wie oft", "Сколько раз"),
+    "Done so far": ("Şimdiye kadar", "Bisher geschafft", "Уже сделано"),
+    "Comes back every time": ("Her dönem tekrarla", "Jedes Mal wiederholen", "Повторять каждый раз"),
+    "{n} of {of}": ("{n} / {of}", "{n} von {of}", "{n} из {of}"),
+    "One more done": ("Bir tane daha yaptım", "Eins mehr geschafft", "Ещё раз сделано"),
+    "One less": ("Bir azalt", "Eins weniger", "На один меньше"),
+    "Not reached yet": ("Tamamlanmadı olarak işaretle", "Noch nicht erreicht", "Ещё не достигнута"),
+    "Plan a step for today": ("Bugüne bir adım ekle", "Schritt für heute planen", "Запланировать шаг на сегодня"),
+    "Step planned for today": ("Adımı bugün listende", "Schritt steht für heute an", "Шаг запланирован на сегодня"),
+    "Carry over": ("Devam et", "Mitnehmen", "Перенести"),
+    "Move to next week": ("Gelecek haftaya taşı", "Auf nächste Woche verschieben", "Перенести на следующую неделю"),
+    "Move to next month": ("Gelecek aya taşı", "Auf nächsten Monat verschieben", "Перенести на следующий месяц"),
+    "Move to next year": ("Gelecek yıla taşı", "Auf nächstes Jahr verschieben", "Перенести на следующий год"),
+    "Bring it forward to now": ("Bu döneme al", "Auf jetzt vorziehen", "Начать сейчас"),
+    "Goal reached: {title}": ("Hedefe ulaştın: {title}", "Ziel erreicht: {title}", "Цель достигнута: {title}"),
+    "3x, 12 books": ("3 kez, 12 kitap", "3x, 12 Bücher", "3 раза, 12 книг"),
+    "this month, every week, next year": ("bu ay, her hafta, gelecek yıl", "diesen Monat, jede Woche, nächstes Jahr",
+                                          "в этом месяце, каждую неделю, в следующем году"),
 }
 _COL = {"tr": 0, "de": 1, "ru": 2}
 
@@ -196,6 +244,39 @@ def minutes(n):
 def minutes_left(n):
     return {"en": f"{n} minutes left", "tr": f"{n} dakika kaldı", "de": f"Noch {n} Minuten",
             "ru": f"Осталось {n} {ru_form(n, 'минута', 'минуты', 'минут')}"}[lang]
+
+
+def days_left(n):
+    """n counts today as well."""
+    if n == 1:
+        return {"en": "last day", "tr": "son gün", "de": "letzter Tag", "ru": "последний день"}[lang]
+    return {"en": f"{n} days left", "tr": f"{n} gün kaldı", "de": f"noch {n} Tage",
+            "ru": f"{ru_form(n, 'остался', 'осталось', 'осталось')} {n} {ru_form(n, 'день', 'дня', 'дней')}"}[lang]
+
+
+def in_a_row(n, period):
+    unit = {"en": {"week": "weeks", "month": "months", "year": "years"},
+            "tr": {"week": "hafta", "month": "ay", "year": "yıl"},
+            "de": {"week": "Wochen", "month": "Monate", "year": "Jahre"},
+            "ru": {"week": ru_form(n, "неделя", "недели", "недель"), "month": ru_form(n, "месяц", "месяца", "месяцев"),
+                   "year": ru_form(n, "год", "года", "лет")}}[lang][period]
+    return {"en": f"{n} {unit} in a row", "tr": f"{n} {unit} üst üste", "de": f"{n} {unit} in Folge",
+            "ru": f"{n} {unit} подряд"}[lang]
+
+
+RU_MONTHS = "Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь".split()
+
+
+def span(period, a, b):
+    """The dates of a period, for a heading."""
+    if period == "year":
+        return str(a.year)
+    if period == "month":
+        m = (RU_MONTHS if lang == "ru" else MONTHS[lang])[a.month - 1]
+        return m if a.year == date.today().year else f"{m} {a.year}"
+    if a.month == b.month:
+        return {"en": f"{day_month(a)}–{b.day}", "de": f"{a.day}.–{day_month(b)}"}.get(lang, f"{a.day}–{day_month(b)}")
+    return f"{day_month(a)} – {day_month(b)}"
 
 
 def pick(setting, system):
@@ -388,6 +469,50 @@ def parse(text, today=None, ignore=()):
     take("date", r["weekday"], upcoming)
     if ("time" in out or "repeat" in out) and "date" not in out and "date" not in ignore:
         out["date"] = today
+    return re.sub(r"\s+", " ", buf).strip(), out
+
+
+# this, next, every; "loose" words such as "a week" only count next to a number of times
+G = {
+    "en": dict(times=r"(\d{1,3}) ?(?:x|times)", this=r"this {P}", next=r"next {P}", every=r"every {P}|{L}", loose=r"(?:a|per) {P}",
+               week="week", month="month", year="year", L=("weekly", "monthly", "yearly")),
+    "tr": dict(times=r"(\d{1,3}) ?(?:x|kez|kere|defa)", this=r"bu {P}", next=r"(?:gelecek|onumuzdeki|haftaya) {P}", every=r"her {P}|{L}",
+               loose=r"{P}d[ae]", week="hafta", month="ay", year="(?:yil|sene)", L=("haftalik", "aylik", "yillik")),
+    "de": dict(times=r"(\d{1,3}) ?-?(?:x|mal)", this=r"diese[nrs]? {P}", next=r"nachste[nrs]? {P}", every=r"jede[ns]? {P}|{L}",
+               loose=r"(?:pro|die|im) {P}", week="woche", month="monat", year="jahr", L=("wochentlich", "monatlich", "jahrlich")),
+    "ru": dict(times=r"(\d{1,3}) ?(?:x|х|раза?)", this=r"(?:на |в )?эт(?:ой|у|ом|от) {P}", next=r"(?:на |в )?следующ(?:ей|ем|ую|ий) {P}",
+               every=r"кажд(?:ую|ый) {P}|{L}", loose=r"в {P}", week="недел[юие]", month="месяце?", year="год[у]?",
+               L=("еженедельно", "ежемесячно", "ежегодно")),
+}
+
+
+def parse_goal(text, ignore=()):
+    """'Go running 3x every week' -> ('Go running', {target, period, next, repeat})"""
+    g, out, buf = G[lang], {}, text
+
+    def take(pattern):
+        nonlocal buf
+        m = re.search(rf"(?<![\w.:/#])(?:{pattern})(?![\w/]|[.:]\d)", fold(buf))
+        if m:
+            buf = buf[:m.start()] + " " + buf[m.end():]
+        return m
+
+    if "target" not in ignore:
+        m = take(g["times"])
+        if m and int(m[1]) > 0:
+            out["target"] = int(m[1])
+    if "period" not in ignore:
+        for word, extra in (("next", {"next": True}), ("this", {}), ("every", {"repeat": True}), ("loose", {"repeat": True})):
+            if word == "loose" and "target" not in out:
+                continue
+            for i, p in enumerate(("week", "month", "year")):
+                if "period" not in out and take(g[word].replace("{P}", g[p]).replace("{L}", g["L"][i])):
+                    out.update(period=p, **extra)
+    if "target" not in out and "target" not in ignore:
+        # "Read 12 books": count to 12, and keep the words as they are
+        m = re.search(r"(?<![\w.,:/#-])(\d{1,3})(?= [^\W\d])", buf)
+        if m and 2 <= int(m[1]) <= 365:
+            out["target"] = int(m[1])
     return re.sub(r"\s+", " ", buf).strip(), out
 
 

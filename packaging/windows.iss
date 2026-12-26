@@ -2,7 +2,7 @@
 [Setup]
 AppId=io.github.canyorg.Alaca
 AppName=Alaca
-AppVersion=1.2
+AppVersion=1.3
 AppPublisher=Can Yorgancıoğlu
 AppPublisherURL=https://github.com/canyorg/alaca
 DefaultDirName={autopf}\Alaca

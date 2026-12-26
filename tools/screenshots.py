@@ -31,6 +31,27 @@ TEXT = {  # report, book + note, groceries, laundry, course, library, tickets, t
            "Урок английского", "Вернуть книги в библиотеку", "Купить билеты на Новый год", ("работа", "чтение", "дом", "курсы"),
            "В пятницу 18:30 ужин с Аней #друзья !"),
 }[LANG]
+GOALS = {  # running, small weekly goal, monthly, yearly count, yearly, left over, typed line
+    "en": ("Go running", "Tidy up the photos", "Pass the driving test", "Read 12 books", "Learn Spanish", "Fix the bike",
+           "Call grandma 2x every week"),
+    "tr": ("Koşu", "Fotoğrafları düzenle", "Ehliyet sınavını geç", "12 kitap oku", "Almanca öğren", "Bisikleti tamir et",
+           "Her hafta 2 kez büyükannemi ara"),
+    "de": ("Laufen gehen", "Fotos sortieren", "Führerschein bestehen", "12 Bücher lesen", "Spanisch lernen", "Fahrrad reparieren",
+           "Jede Woche 2x Oma anrufen"),
+    "ru": ("Пробежка", "Разобрать фотографии", "Сдать на права", "Прочитать 12 книг", "Выучить испанский", "Починить велосипед",
+           "Каждую неделю 2 раза звонить бабушке"),
+}[LANG]
+
+
+def goals():
+    run, small, month, books, learn, old, _typed = GOALS
+    at = lambda p, n=0: u.gl.start_of(p, date.today(), n).isoformat()  # noqa: E731
+    G = u.Goal
+    done = [G(run, "week", at("week", -n), 3, 3, True, series="run", done_at=f"{at('week', -n)}T18:00:00") for n in (1, 2, 3)]
+    return done + [G(run, "week", at("week"), 3, 2, True, series="run"),
+                   G(small, "week", at("week"), 1, 1, done_at=f"{date.today()}T10:00:00"),
+                   G(month, "month", at("month"), series="month"), G(books, "year", at("year"), 12, 9), G(learn, "year", at("year", 1)),
+                   G(old, "week", at("week", -1))]
 
 
 def tasks():
@@ -50,7 +71,7 @@ def reset(done=0, dark=False, view="today", timers=True):
     s = w.store
     for t in list(s.tasks):
         w.end_alarm(t.id)
-    s.tasks = tasks()
+    s.tasks, s.goals = tasks(), goals()
     for t in s.tasks[:done]:
         t.done_at = datetime.now().isoformat(timespec="seconds")
     if timers and not done:
@@ -90,6 +111,17 @@ def typing():
     app.win.entry.set_position(-1)
 
 
+def planning():
+    reset(view="goals")
+    app.win.entry.set_text(GOALS[-1])
+    app.win.entry.set_position(-1)
+
+
+def step():
+    reset()
+    app.win.plan_step(next(g for g in app.win.store.goals if g.series == "month"))
+
+
 def save(widget, name):
     paint = Gtk.WidgetPaintable.new(widget)
     w, h = paint.get_intrinsic_width(), paint.get_intrinsic_height()
@@ -108,7 +140,9 @@ def save(widget, name):
 
 
 STEPS = [("today", lambda: reset()), ("sunset", lambda: reset(3)), ("night", lambda: reset(4, True)),
-         ("menu", menu), ("alarm", alarm), ("typing", typing)]
+         ("menu", menu), ("alarm", alarm), ("typing", typing),
+         ("goals", lambda: reset(view="goals")), ("goals-dark", lambda: reset(view="goals", dark=True)),
+         ("planning", planning), ("step", step)]
 
 
 def run(i=0):

@@ -9,12 +9,15 @@
 ## Neler yapıyor
 
 - **Yazman yeterli.** `Cuma 18:30 Elif’le yemek #arkadaşlar !` yazınca tarihi, saati, etiketi ve kırmızı ünlemi olan bir iş olur.
+- **Haftalık, aylık ve yıllık hedefler.** `Her hafta 3 kez koşu` üçe kadar sayar ve gelecek hafta yeniden başlar. Hedeften bugüne bir adım ekle, adımı bitirince hedef de ilerler. Yarım kalanı sonraki döneme taşıyabilirsin.
 - **Sayaç.** İşe sağ tıkla, 10 dakika, 1 saat ya da `17:30` gibi bir bitiş saati ver. 10 ve 5 dakika kala haber verir, süre dolunca zil çalar.
 - Sağ tıkla **yarına ertele**, vazgeçersen geri al.
 - **Tekrar eden işler:** her gün, her hafta, her ay.
 - **Her zaman üstte** tutma, Linux'ta ayrıca tüm çalışma alanlarına sabitleme.
 - **Dört dil:** İngilizce, Türkçe, Almanca, Rusça. Sistem dilini izler, menüden değiştirebilirsin.
 - **Sana özel.** İşlerin bilgisayarındaki bir dosyada durur. Hesap yok, internet yok.
+
+![Hedefler, yazarak hedef ekleme, bugüne adım ekleme](docs/tr/goals.png)
 
 ![Sağ tık menüsü, sayaç, yazarak ekleme](docs/tr/features.png)
 
@@ -23,14 +26,14 @@
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.2-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.3-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.2_all.deb
-sudo apt install ./alaca_1.2_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.3_all.deb
+sudo apt install ./alaca_1.3_all.deb
 ```
 
 Ubuntu 22.04 desteklenmiyor: libadwaita sürümü (1.1) çok eski, Alaca 1.5 istiyor.
@@ -50,6 +53,7 @@ Ubuntu 22.04 desteklenmiyor: libadwaita sürümü (1.1) çok eski, Alaca 1.5 ist
 | Tekrar | `her gün`, `her hafta`, `her ay`, `her pazartesi` |
 | Etiket | `#okul` |
 | Önemli | `!` |
+| Hedefler | `3 kez`, `12 kitap`, `bu ay`, `her hafta`, `gelecek yıl` |
 
 Alaca hangi dildeyse o dili anlar. Metin olarak kalmasını istediğin bir şeyi ayırırsa üstündeki × işaretine tıkla.
 
@@ -59,7 +63,7 @@ Alaca hangi dildeyse o dili anlar. Metin olarak kalmasını istediğin bir şeyi
 | --- | --- |
 | Ctrl+N | Yeni iş |
 | Ctrl+F | Ara |
-| Alt+1–5 | Görünüm değiştir |
+| Alt+1–6 | Görünüm değiştir |
 | Shift+F10 | Seçili işin menüsü |
 | Delete | Seçili işi sil |
 | Ctrl+Shift+Z | Silmeyi ya da ertelemeyi geri al |

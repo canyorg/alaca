@@ -62,6 +62,35 @@ for code, cases in CASES.items():
         if got != (title, want):
             bad += 1
             print("FAIL", code, repr(text), got)
+GOALS = {
+    "en": [("Go running 3x every week", "Go running", dict(target=3, period="week", repeat=True)),
+           ("gym 3 times a week", "gym", dict(target=3, period="week", repeat=True)), ("take a week off", "take a week off", {}),
+           ("Read 12 books this year", "Read 12 books", dict(target=12, period="year")),
+           ("Learn German next year", "Learn German", dict(period="year", next=True)), ("Finish thesis", "Finish thesis", {}),
+           ("Plan 2027", "Plan 2027", {}), ("Pass B1 exam this month", "Pass B1 exam", dict(period="month"))],
+    "tr": [("Her hafta 3 kez koşu", "koşu", dict(target=3, period="week", repeat=True)),
+           ("Haftada 3 kez spor", "spor", dict(target=3, period="week", repeat=True)),
+           ("Bu yıl 12 kitap oku", "12 kitap oku", dict(target=12, period="year")),
+           ("Gelecek yıl B1 sınavı", "B1 sınavı", dict(period="year", next=True)), ("Ayda ile buluş", "Ayda ile buluş", {}),
+           ("bu ay tezi bitir", "tezi bitir", dict(period="month")), ("ayda 2 kere sinema", "sinema", dict(target=2, period="month", repeat=True))],
+    "de": [("Jede Woche 3x laufen", "laufen", dict(target=3, period="week", repeat=True)),
+           ("3 mal pro Woche Sport", "Sport", dict(target=3, period="week", repeat=True)),
+           ("Dieses Jahr 12 Bücher lesen", "12 Bücher lesen", dict(target=12, period="year")),
+           ("Nächsten Monat umziehen", "umziehen", dict(period="month", next=True)), ("Monatskarte kaufen", "Monatskarte kaufen", {})],
+    "ru": [("Каждую неделю 3 раза бегать", "бегать", dict(target=3, period="week", repeat=True)),
+           ("спорт 3 раза в неделю", "спорт", dict(target=3, period="week", repeat=True)),
+           ("В этом году прочитать 12 книг", "прочитать 12 книг", dict(target=12, period="year")),
+           ("В следующем году сдать экзамен", "сдать экзамен", dict(period="year", next=True)),
+           ("в этом месяце переехать", "переехать", dict(period="month"))],
+}
+for code, cases in GOALS.items():
+    i18n.lang = code
+    for text, title, want in cases:
+        got = i18n.parse_goal(text)
+        if got != (title, want):
+            bad += 1
+            print("FAIL goal", code, repr(text), got)
+i18n.lang = "en"
 NOW = datetime(2026, 12, 26, 13, 40)
 for text, sec in (("40", 2400), ("40 dk", 2400), ("40 min", 2400), ("1 saat 20 dk", 4800), ("1 hour 20 min", 4800),
                   ("1 Std 20 Minuten", 4800), ("1 час 20 минут", 4800), ("2 h", 7200), ("17:30", 13800),
@@ -76,5 +105,5 @@ for en, row in i18n.T.items():
 for sys_langs, want in ((["de_DE.UTF-8", "de", "C"], "de"), (["fr_FR", "fr"], "en"), (["C"], "en"), (["ru"], "ru")):
     assert i18n.pick("", sys_langs) == want
 assert i18n.pick("tr", ["de"]) == "tr"
-print("FAILED" if bad else "ok", sum(map(len, CASES.values())), "sentences,", len(i18n.T), "strings")
+print("FAILED" if bad else "ok", sum(map(len, [*CASES.values(), *GOALS.values()])), "sentences,", len(i18n.T), "strings")
 sys.exit(bool(bad))

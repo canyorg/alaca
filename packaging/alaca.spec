@@ -1,5 +1,5 @@
 Name:           alaca
-Version:        1.2
+Version:        1.3
 Release:        1
 Summary:        To-do list where the sun sets as you finish your tasks
 License:        MIT AND OFL-1.1
