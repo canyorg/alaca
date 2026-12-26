@@ -1,0 +1,105 @@
+name: Build and test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["fedora:42", "fedora:43", "ubuntu:24.04", "ubuntu:25.10", "ubuntu:26.04"]
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    env:
+      GSK_RENDERER: cairo
+      GTK_A11Y: none
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and install the package
+        run: |
+          if command -v dnf; then
+            dnf -y install rpm-build xorg-x11-server-Xvfb dbus-daemon xorg-x11-xauth
+            sh packaging/build-rpm.sh out
+            dnf -y install ./out/*.rpm
+          else
+            apt-get update
+            sh packaging/build-deb.sh out
+            apt-get install -y ./out/*.deb xvfb xauth dbus
+          fi
+      - name: Test the installed app
+        shell: bash
+        run: |
+          mkdir t && cp -r tests tools t/ && cp -r /usr/share/alaca/* t/ && cd t
+          python3 tests/test_i18n.py
+          xvfb-run -a dbus-run-session python3 tests/test_store.py
+          for l in en tr de ru; do xvfb-run -a -s "-screen 0 1200x1000x24" dbus-run-session python3 tools/screenshots.py $l ../shots/$l; done
+          code=0; timeout 8 xvfb-run -a dbus-run-session alaca || code=$?
+          test $code -eq 124
+      - name: Name the artifact
+        id: n
+        run: echo "name=$(echo '${{ matrix.image }}' | tr ':' '-')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.n.outputs.name }}
+          path: |
+            out/
+            shots/
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          pacboy: >-
+            gtk4:p libadwaita:p python:p python-gobject:p python-cairo:p
+            pyinstaller:p librsvg:p adwaita-icon-theme:p
+      - name: Test
+        run: |
+          python tests/test_i18n.py
+          python tests/test_store.py
+          for l in en tr de ru; do python tools/screenshots.py $l shots/$l; done
+      - name: Build the program
+        run: pyinstaller --noconfirm --distpath build/win --workpath build/tmp packaging/windows.spec
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Qp packaging\windows.iss
+          Get-Item dist\Alaca-Setup.exe
+      - name: Install and run it
+        shell: powershell
+        run: .\tests\windows_smoke.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          path: |
+            dist/Alaca-Setup.exe
+            shots/
+
+  # Runs only when a release is published on GitHub: attaches the packages to it.
+  release:
+    if: github.event_name == 'release'
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+      - run: gh release upload "$GITHUB_REF_NAME" fedora-43/out/*.rpm ubuntu-24.04/out/*.deb windows/dist/Alaca-Setup.exe --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
