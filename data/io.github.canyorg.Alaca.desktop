@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Alaca
+GenericName=To-Do List
+GenericName[tr]=Yapılacaklar listesi
+Comment=Finish your tasks and watch the sun set
+Comment[tr]=İşlerin bittikçe güneş batar
+Exec=alaca
+Icon=io.github.canyorg.Alaca
+Terminal=false
+Categories=Office;ProjectManagement;GTK;
+Keywords=todo;task;yapılacak;görev;iş;liste;
+StartupNotify=true
