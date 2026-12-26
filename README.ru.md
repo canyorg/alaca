@@ -39,6 +39,8 @@ Ubuntu 22.04 не поддерживается: там слишком стара
 
 Скачайте `Alaca-Setup.exe` на странице [Releases](https://github.com/canyorg/alaca/releases/latest). Файл не подписан, поэтому Windows может спросить: нажмите *Подробнее*, затем *Выполнить в любом случае*.
 
+![Alaca, Windows](docs/ru/windows.png)
+
 ## Что можно писать
 
 | Значение | Примеры |

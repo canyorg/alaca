@@ -39,6 +39,8 @@ Ubuntu 22.04 wird nicht unterstützt: Die libadwaita dort (1.1) ist zu alt, Alac
 
 `Alaca-Setup.exe` unter [Releases](https://github.com/canyorg/alaca/releases/latest) herunterladen. Die Datei ist nicht signiert, Windows fragt daher eventuell nach: *Weitere Informationen*, dann *Trotzdem ausführen*.
 
+![Alaca, Windows](docs/de/windows.png)
+
 ## Was du eintippen kannst
 
 | Bedeutung | Beispiele |

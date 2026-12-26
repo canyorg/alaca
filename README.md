@@ -39,6 +39,8 @@ Ubuntu 22.04 is not supported: its libadwaita (1.1) is too old, Alaca needs 1.5.
 
 Download `Alaca-Setup.exe` from [Releases](https://github.com/canyorg/alaca/releases/latest). It is not signed, so Windows may ask: choose *More info*, then *Run anyway*.
 
+![Alaca, Windows](docs/en/windows.png)
+
 ## What you can type
 
 | Meaning | Examples |

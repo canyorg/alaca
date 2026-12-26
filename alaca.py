@@ -1477,13 +1477,7 @@ class App(Adw.Application):
             gi.require_version("GdkX11", "4.0")
             from gi.repository import GdkX11  # noqa: F401
         i18n.pick(load_settings()["lang"], GLib.get_language_names())
-        fonts = PangoCairo.FontMap.get_default()
-        if hasattr(fonts, "add_font_file"):  # Pango 1.56+; elsewhere the package installs them
-            for f in (HERE / "fonts").glob("*.ttf"):
-                try:
-                    fonts.add_font_file(str(f))
-                except GLib.Error:
-                    pass
+        self.load_font()
         Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(str(HERE / "data"))
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
@@ -1506,6 +1500,18 @@ class App(Adw.Application):
         for w in self.get_windows():
             w.sky.set_ground(tok["ground"])
 
+    def load_font(self):
+        """Headline font from our own folder (Pango 1.56+); elsewhere the package installs it."""
+        fonts = PangoCairo.FontMap.get_default()
+        name = "Onest_800ExtraBold" if i18n.lang == "ru" else "BricolageGrotesque_700Bold"
+        path = HERE / "fonts" / f"{name}.ttf"
+        # Only the one in use: on Windows a second file pushes out the first.
+        if path.exists() and hasattr(fonts, "add_font_file"):
+            try:
+                fonts.add_font_file(str(path))
+            except GLib.Error as e:
+                print("font not loaded:", e.message, file=sys.stderr)
+
     def make_window(self):
         win = self.win = Window(self)
         win.connect("destroy", lambda w: self.win is w and setattr(self, "win", None))
@@ -1515,6 +1521,7 @@ class App(Adw.Application):
     def rebuild(self):
         """The language changed: same tasks, new window."""
         i18n.pick(load_settings()["lang"], GLib.get_language_names())
+        self.load_font()
         self.restyle()
         old, size = self.win, self.win.get_default_size()
         old.dead = True

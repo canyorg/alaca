@@ -39,6 +39,8 @@ Ubuntu 22.04 desteklenmiyor: libadwaita sürümü (1.1) çok eski, Alaca 1.5 ist
 
 [Releases](https://github.com/canyorg/alaca/releases/latest) sayfasından `Alaca-Setup.exe` dosyasını indir. İmzalı olmadığı için Windows sorabilir: *Ek bilgi*, sonra *Yine de çalıştır*.
 
+![Alaca, Windows](docs/tr/windows.png)
+
 ## Neler yazabilirsin
 
 | Anlamı | Örnekler |
