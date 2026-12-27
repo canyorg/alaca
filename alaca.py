@@ -12,7 +12,6 @@ import subprocess
 import sys
 import time as clock
 import uuid
-import weakref
 from dataclasses import asdict, dataclass, fields
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -767,8 +766,8 @@ class TaskRow(Gtk.ListBoxRow):
         if t.important or t.urgent:
             self.check.add_css_class("important")
         self.check.update_property([Gtk.AccessibleProperty.LABEL], [t.title])
-        me = weakref.ref(self)  # a strong reference from a child's handler would leak the whole row
-        self.check.connect("toggled", lambda c: win.on_toggle(me(), c.get_active()))
+        # Ask the widget for its row: holding `self` in a child's handler would leak the whole row.
+        self.check.connect("toggled", lambda c: win.on_toggle(c.get_ancestor(TaskRow), c.get_active()))
         box.append(self.check)
 
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, hexpand=True,

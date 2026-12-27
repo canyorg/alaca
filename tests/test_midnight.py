@@ -108,14 +108,19 @@ def check():
 
     # rows that are gone must really be gone
     import gc
-    import weakref
-    row = u.TaskRow(w, s.tasks[0])
-    gone = weakref.ref(row)
-    w.list.append(row)
-    w.list.remove(row)
-    del row
-    gc.collect()
-    assert gone() is None, "a list row leaks"
+    gone = []
+    for row in (u.TaskRow(w, report), u.GoalRow(w, u.Goal("g", target=3))):
+        row.weak_ref(lambda *_a: gone.append(1))  # tells when GTK itself frees the row
+        w.list.append(row)
+        gc.collect()
+        if isinstance(row, u.TaskRow):  # and its handlers still find it after a collection
+            row.check.set_active(True)
+            assert report.done
+            row.check.set_active(False)
+        w.list.remove(row)
+        del row
+        gc.collect()
+    assert len(gone) == 2, "a list row leaks"
 
     # a long line of small print must wrap, not widen the window
     u.i18n.lang = "ru"

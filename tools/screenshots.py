@@ -188,8 +188,18 @@ def run(i=0):
     name, prepare = STEPS[i]
     prepare()
 
+    tries = []
+
     def shot():
-        save(app.win, name)
+        try:
+            save(app.win, name)
+        except TypeError:  # nothing drawn yet on a slow machine
+            tries.append(1)
+            if len(tries) > 20:
+                raise SystemExit(f"{name}: the window is never drawn")
+            app.win.queue_draw()
+            GLib.timeout_add(400, shot)
+            return False
         run(i + 1)
         return False
     GLib.timeout_add(3200, shot)
