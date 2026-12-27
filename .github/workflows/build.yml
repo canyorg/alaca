@@ -35,14 +35,16 @@ jobs:
           fi
       - name: Test the installed app
         shell: bash
+        timeout-minutes: 12
         run: |
+          set -x
           mkdir t && cp -r tests tools t/ && cp -r /usr/share/alaca/* t/ && cd t
           python3 tests/test_i18n.py
           python3 tests/test_goals.py
-          xvfb-run -a dbus-run-session python3 tests/test_store.py
-          xvfb-run -a -s "-screen 0 1200x1000x24" dbus-run-session python3 tests/test_goals_ui.py
-          xvfb-run -a dbus-run-session python3 tests/test_sky.py
-          for l in en tr de ru; do xvfb-run -a -s "-screen 0 1200x1000x24" dbus-run-session python3 tools/screenshots.py $l ../shots/$l; done
+          timeout -k 5 150 xvfb-run -a dbus-run-session python3 tests/test_store.py
+          timeout -k 5 150 xvfb-run -a -s "-screen 0 1200x1000x24" dbus-run-session python3 tests/test_goals_ui.py
+          timeout -k 5 150 xvfb-run -a dbus-run-session python3 tests/test_sky.py
+          for l in en tr de ru; do timeout -k 5 150 xvfb-run -a -s "-screen 0 1200x1000x24" dbus-run-session python3 tools/screenshots.py $l ../shots/$l; done
           code=0; timeout 8 xvfb-run -a dbus-run-session alaca || code=$?
           test $code -eq 124
       - name: Name the artifact
