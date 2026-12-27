@@ -22,14 +22,14 @@ Linux ve Windows için, gökyüzü saate göre değişen bir yapılacaklar uygul
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.7-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.8-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.7_all.deb
-sudo apt install ./alaca_1.7_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.8_all.deb
+sudo apt install ./alaca_1.8_all.deb
 ```
 
 Ubuntu 22.04 desteklenmiyor, sistem kütüphaneleri çok eski.
@@ -107,7 +107,7 @@ Sağ üstteki menüyü aç, **Rapor al** de ve seç: **Şu ana kadar hepsi**, **
 
 ### 8. Göz önünde tut
 
-Sağ üstteki menüde: **Her zaman üstte**, **Sabitle (tüm çalışma alanlarında)** (yalnızca Linux) ve **Dil**.
+Sağ üstteki menüde: **Her zaman üstte**, **Sabitle (tüm çalışma alanlarında)** (yalnızca Linux), **Bilgisayarla birlikte aç** ve **Dil**.
 
 ## Neler yazabilirsin
 
@@ -138,16 +138,9 @@ Alaca hangi dile ayarlıysa o dili anlar.
 
 ## Bilmende fayda var
 
-- **Bilgisayarla birlikte açılsın (Linux):**
-
-  ```bash
-  mkdir -p ~/.config/autostart
-  cp /usr/share/applications/io.github.canyorg.Alaca.desktop ~/.config/autostart/
-  ```
 - **Güncelleme:** Ctrl+Q ile kapat, yeni sürümü aynı şekilde kur. İşlerin silinmez.
-- **Yedek:** Her şey tek dosyada: `~/.local/share/alaca/tasks.json` (Windows: `%LOCALAPPDATA%\alaca\tasks.json`).
-- **Sayaç çalışırken pencereyi kapatırsan** yalnızca gizlenir, süre dolunca geri gelir. Ctrl+Q gerçekten kapatır.
-- **Hatırlatma:** 15:30 gibi saati olan işlerin bildirimi yalnızca Alaca açıkken gelir.
+- **Yedek:** Her şey tek dosyada: `~/.local/share/alaca/tasks.json` (Windows: `%LOCALAPPDATA%\alaca\tasks.json`). Yanındaki `backup` klasöründe Alaca'yı kullandığın son yedi günün kopyası durur.
+- **Pencereyi kapatınca** sayaç çalışıyorsa ya da bugün için bir hatırlatma varsa Alaca yalnızca gizlenir ve zamanı gelince haber verir. Ctrl+Q gerçekten kapatır, o zaman hiçbir şey çalmaz.
 - **Wayland** bir uygulamanın kendini üstte tutmasına izin vermez. Bu ayar açıkken Alaca XWayland ile çalışır ve bir kez yeniden başlar.
 - **Kaldırma:** `sudo dnf remove alaca` ya da `sudo apt remove alaca`, Windows'ta *Yüklü uygulamalar*.
 

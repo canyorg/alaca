@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time as clock
 import uuid
+import weakref
 from dataclasses import asdict, dataclass, fields
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -30,7 +31,7 @@ CONFIG = (Path(os.environ["LOCALAPPDATA"]) if WINDOWS else
 
 
 def load_settings():
-    out = {"above": False, "sticky": False, "lang": ""}
+    out = {"above": False, "sticky": False, "lang": "", "width": 560, "height": 760}
     try:
         raw = json.loads(CONFIG.read_text("utf-8"))
         out.update({k: raw[k] for k in out if type(raw.get(k)) is type(out[k])})
@@ -67,7 +68,7 @@ if WINDOWS:
     import winapi
 
 APP_ID = "io.github.canyorg.Alaca"
-VERSION = "1.7"
+VERSION = "1.8"
 
 REPEATS = {"": "Never", "daily": "Every day", "weekly": "Every week", "monthly": "Every month"}
 
@@ -94,6 +95,7 @@ class Task:
     done_at: str = ""     # ISO date-time
     created: str = ""
     notified: bool = False
+    anchor: int = 0       # day of the month a monthly task belongs to (31 stays 31 after February)
     next_id: str = ""     # next copy of a repeating task
     timer_end: float = 0    # when a running timer ends (epoch)
     timer_left: float = 0   # seconds left on a paused timer
@@ -175,8 +177,29 @@ class Store:
                 self.path.rename(self.path.with_suffix(f".broken-{datetime.now():%Y%m%d%H%M%S}.json"))
                 self.tasks, self.goals, self.recovered = [], [], True
 
+    def backup(self):
+        """Keeps the file as it was at the start of each of the last seven days in use."""
+        old = self.path.parent / "backup"
+        copy = old / f"tasks-{date.today()}.json"
+        if self.path.exists() and not copy.exists():
+            old.mkdir(exist_ok=True)
+            shutil.copy2(self.path, copy)
+            for f in sorted(old.glob("tasks-*.json"))[:-7]:
+                f.unlink()
+
     def save(self):
+        try:
+            self._write()
+        except OSError as e:  # disk full or read-only: keep running, say so
+            print("not saved:", e, file=sys.stderr)
+            self.failed()
+
+    def failed(self):
+        """Replaced by the window, which tells the user."""
+
+    def _write(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.backup()
         tmp = self.path.with_suffix(".tmp")
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"version": 2, "tasks": [asdict(t) for t in self.tasks],
@@ -217,12 +240,13 @@ class Store:
                 today = date.today()
                 base = d = t.day or today
                 i = 0
+                anchor = (t.anchor or base.day) if t.repeat == "monthly" else 0
                 while d <= max(today, base):
                     i += 1
-                    d = (add_month(base, i) if t.repeat == "monthly" else
+                    d = (add_month(base.replace(day=1), i, anchor) if anchor else
                          base + timedelta(days=i * (7 if t.repeat == "weekly" else 1)))
                 nxt = Task(t.title, note=t.note, date=d.isoformat(), time=t.time, tag=t.tag,
-                           important=t.important, repeat=t.repeat, goal=t.goal)
+                           important=t.important, repeat=t.repeat, goal=t.goal, anchor=anchor)
                 t.next_id = nxt.id
                 self.tasks.append(nxt)
         else:
@@ -294,7 +318,7 @@ def darkness(hour):
 
 def path(part, w, h, left):
     """Where the sun or moon stands: 0 rises in the east (left), 0.5 is highest, 1 sets in the west (right)."""
-    x0, x1 = min(left, w - 130), w - 42
+    x0, x1 = min(left, w - 92), w - 40
     rise, fall = (Sky.ridge(x, *Sky.far(h)) + 23 for x in (x0, x1))  # just behind the far hills
     y0 = rise + (fall - rise) * part
     return x0 + (x1 - x0) * part, y0 - (y0 - h * 0.36) * math.sin(math.pi * part)
@@ -474,8 +498,8 @@ class Sky(Gtk.Widget):
 # ---------------------------------------------------------------- style
 
 LIGHT = dict(ground="#F1F5F9", ink="#1B2A41", soft="#54657D", line="#D9E1EA", field="#FFFFFF",
-             hover="#E5ECF3", accent="#C4560A", fill="#F09A2E", tick="#3A1E00", late="#B8283F", red="#D3162F",
-             chip="#FFE7C6", chipink="#6B3300", pop="#FFFFFF", ring="#8494A8")
+             hover="#E5ECF3", accent="#A64600", fill="#F09A2E", tick="#3A1E00", late="#B8283F", red="#D3162F",
+             chip="#FFE7C6", chipink="#6B3300", pop="#FFFFFF", ring="#74859B")
 DARK = dict(ground="#1A2040", ink="#EDF0FB", soft="#A9B3D6", line="#2E3763", field="#262E57",
             hover="#232A50", accent="#FFB65C", fill="#FFB65C", tick="#33200A", late="#FF97A3", red="#FF6374",
             chip="#4A3A4C", chipink="#FFD9A6", pop="#262E57", ring="#7480AF")
@@ -515,7 +539,8 @@ window.alaca { background: $ground; color: $ink; }
        color: $soft; font-weight: 600; }
 .tab:hover { background: $hover; }
 .tab:checked { color: $ink; background: none; }
-.narrow .tab { padding: 5px 4px; }
+.narrow .tab { padding: 5px 3px; }
+.narrow .tabs { margin: 0 -6px; border-spacing: 0; }
 .narrow .tab .n { font-size: 0; }
 .tab .bar { min-height: 3px; border-radius: 3px; background: transparent; transition: background 180ms; }
 .tab:checked .bar { background: $fill; }
@@ -601,6 +626,24 @@ def css_for(tok):
                '"Bricolage Grotesque", "Bricolage Grotesque 14pt", "Adwaita Sans", "Cantarell", "Segoe UI", sans-serif')
     s = CSS + (CSS_VARS if Gtk.get_minor_version() >= 16 else "")
     return re.sub(r"\$(\w+)", lambda m: tok[m[1]], s)
+
+
+# ---------------------------------------------------------------- start with the computer
+
+AUTOSTART = CONFIG.parent.parent / "autostart" / f"{APP_ID}.desktop"
+
+
+def autostart(on=None):
+    """Tells whether Alaca starts with the computer; with on=True or False, changes it."""
+    if WINDOWS:
+        return winapi.autostart(on)
+    if on:
+        AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
+        launcher = shutil.which("alaca") or f'"{sys.executable}" "{Path(__file__).resolve()}"'
+        AUTOSTART.write_text(f"[Desktop Entry]\nType=Application\nName=Alaca\nExec={launcher}\nIcon={APP_ID}\n", "utf-8")
+    elif on is not None:
+        AUTOSTART.unlink(missing_ok=True)
+    return AUTOSTART.exists()
 
 
 # ---------------------------------------------------------------- X11
@@ -699,6 +742,18 @@ def finished_at(item, with_day):
     return _("Finished: {when}", when=f"{day}{at:%H:%M}")
 
 
+def row_key(controller, val, _code, state, win):
+    row = controller.get_widget()
+    task = isinstance(row, TaskRow)
+    if val == Gdk.KEY_Menu or (val == Gdk.KEY_F10 and state & Gdk.ModifierType.SHIFT_MASK):
+        (win.task_menu if task else win.goal_menu)(row, 60, row.get_height() / 2)
+        return True
+    if val == Gdk.KEY_Delete:
+        win.delete(row.task) if task else win.delete_goal(row.goal)
+        return True
+    return False
+
+
 class TaskRow(Gtk.ListBoxRow):
     def __init__(self, win, t, show_date=True, show_tag=True):
         super().__init__()
@@ -712,7 +767,8 @@ class TaskRow(Gtk.ListBoxRow):
         if t.important or t.urgent:
             self.check.add_css_class("important")
         self.check.update_property([Gtk.AccessibleProperty.LABEL], [t.title])
-        self.check.connect("toggled", lambda c: win.on_toggle(self, c.get_active()))
+        me = weakref.ref(self)  # a strong reference from a child's handler would leak the whole row
+        self.check.connect("toggled", lambda c: win.on_toggle(me(), c.get_active()))
         box.append(self.check)
 
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, hexpand=True,
@@ -782,14 +838,14 @@ class TaskRow(Gtk.ListBoxRow):
         self.set_child(box)
 
         rc = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
-        rc.connect("pressed", lambda _g, _n, x, y: win.task_menu(self, x, y))
+        rc.connect("pressed", lambda c, _n, x, y: win.task_menu(c.get_widget(), x, y))
         self.add_controller(rc)
         lp = Gtk.GestureLongPress(touch_only=True)
-        lp.connect("pressed", lambda _g, x, y: win.task_menu(self, x, y))
+        lp.connect("pressed", lambda c, x, y: win.task_menu(c.get_widget(), x, y))
         self.add_controller(lp)
 
         keys = Gtk.EventControllerKey()
-        keys.connect("key-pressed", self._key, win)
+        keys.connect("key-pressed", row_key, win)
         self.add_controller(keys)
 
     def update_countdown(self):
@@ -798,15 +854,6 @@ class TaskRow(Gtk.ListBoxRow):
             self.count_lbl.set_label(countdown(left))
             if self.task.timer_end and left <= 300:
                 self.countdown.add_css_class("last")
-
-    def _key(self, _c, val, _code, state, win):
-        if val == Gdk.KEY_Menu or (val == Gdk.KEY_F10 and state & Gdk.ModifierType.SHIFT_MASK):
-            win.task_menu(self, 60, self.get_height() / 2)
-            return True
-        if val == Gdk.KEY_Delete:
-            win.delete(self.task)
-            return True
-        return False
 
 
 class Ring(Gtk.Button):
@@ -900,23 +947,14 @@ class GoalRow(Gtk.ListBoxRow):
         self.set_child(box)
 
         rc = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
-        rc.connect("pressed", lambda _g, _n, x, y: win.goal_menu(self, x, y))
+        rc.connect("pressed", lambda c, _n, x, y: win.goal_menu(c.get_widget(), x, y))
         self.add_controller(rc)
         lp = Gtk.GestureLongPress(touch_only=True)
-        lp.connect("pressed", lambda _g, x, y: win.goal_menu(self, x, y))
+        lp.connect("pressed", lambda c, x, y: win.goal_menu(c.get_widget(), x, y))
         self.add_controller(lp)
         keys = Gtk.EventControllerKey()
-        keys.connect("key-pressed", self._key, win)
+        keys.connect("key-pressed", row_key, win)
         self.add_controller(keys)
-
-    def _key(self, _c, val, _code, state, win):
-        if val == Gdk.KEY_Menu or (val == Gdk.KEY_F10 and state & Gdk.ModifierType.SHIFT_MASK):
-            win.goal_menu(self, 60, self.get_height() / 2)
-            return True
-        if val == Gdk.KEY_Delete:
-            win.delete_goal(self.goal)
-            return True
-        return False
 
 
 class GoalDialog(Adw.Dialog):
@@ -1088,7 +1126,7 @@ class EditDialog(Adw.Dialog):
         iso = day.isoformat() if day else ""
         t = self.t
         if (iso, time) != (t.date, t.time):
-            t.notified = False
+            t.notified, t.anchor = False, 0
         buf = self.note.get_buffer()
         t.title, t.date, t.time, t.repeat = title, iso, time, rep
         t.tag = re.sub(r"\s+", "-", self.tag_row.get_text().strip().lstrip("#"))
@@ -1102,15 +1140,22 @@ class EditDialog(Adw.Dialog):
 class Window(Adw.ApplicationWindow):
     VIEWS = [("today", "Today"), ("tomorrow", "Tomorrow"), ("soon", "Upcoming"), ("goals", "Goals"), ("all", "All"), ("done", "Done")]
 
+    PAGE = 150  # rows shown at once; whole days, so a few more
+
     def __init__(self, app):
-        super().__init__(application=app, title="Alaca", default_width=540, default_height=760)
+        size = load_settings()
+        super().__init__(application=app, title="Alaca", default_width=max(400, size["width"]),
+                         default_height=max(480, size["height"]))
+        self.limit = self.PAGE
         self.set_size_request(400, 480)
         self.add_css_class("alaca")
         self.store = app.store
+        self.store.failed = lambda: self.toasts.add_toast(Adw.Toast(title=_("Could not save, is the disk full?"), timeout=0))
         self.view = "today"
         self.ignore = set()
         self.pending = 0
         self.dead = False
+        self.hidden_at = 0
         self.last_day = date.today()
 
         # Scenery and title
@@ -1121,6 +1166,7 @@ class Window(Adw.ApplicationWindow):
         pin.append(_("Always on top"), "win.above")
         if not WINDOWS:  # Windows has no public way to do this
             pin.append(_("Pin to all workspaces"), "win.sticky")
+        pin.append(_("Start with the computer"), "win.autostart")
         menu.append_section(None, pin)
         rest = Gio.Menu()
         menu.append_section(None, rest)
@@ -1161,6 +1207,7 @@ class Window(Adw.ApplicationWindow):
 
         # Views
         tabs = Gtk.Box(spacing=2, margin_start=12, margin_end=12, margin_top=2, margin_bottom=2)
+        tabs.add_css_class("tabs")
         self.tabs = {}
         first = None
         for key, name in self.VIEWS:
@@ -1259,12 +1306,14 @@ class Window(Adw.ApplicationWindow):
 
         main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.toasts = Adw.ToastOverlay(child=self.stack, vexpand=True)
-        for w in (top, self.clamp(tabs), self.clamp(rev), self.toasts, self.clamp(bottom)):
+        strip = Gtk.ScrolledWindow(child=tabs, hscrollbar_policy=Gtk.PolicyType.EXTERNAL,
+                                   vscrollbar_policy=Gtk.PolicyType.NEVER)  # never wider than the window
+        for w in (top, self.clamp(strip), self.clamp(rev), self.toasts, self.clamp(bottom)):
             main.append(w)
         self.set_content(main)
-        slim = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 515px"))
-        slim.connect("apply", lambda *_a: self.add_css_class("narrow"))
-        slim.connect("unapply", lambda *_a: self.remove_css_class("narrow"))
+        slim = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 540px"))
+        slim.connect("apply", lambda *_a: (self.add_css_class("narrow"), self.refresh()))
+        slim.connect("unapply", lambda *_a: (self.remove_css_class("narrow"), self.refresh()))
         self.add_breakpoint(slim)
 
         for name, fn in (("clear-done", self.clear_done), ("about", self.about),
@@ -1308,6 +1357,9 @@ class Window(Adw.ApplicationWindow):
         a = Gio.SimpleAction.new_stateful("lang", GLib.VariantType("s"), GLib.Variant("s", self.settings["lang"]))
         a.connect("activate", self.on_language)
         self.add_action(a)
+        a = Gio.SimpleAction.new_stateful("autostart", None, GLib.Variant("b", autostart()))
+        a.connect("activate", self.on_autostart)
+        self.add_action(a)
         self.connect("map", lambda *_: GLib.timeout_add(250, self.apply_pin))
         self.connect("close-request", self.on_close)
         self.menu_pop = None
@@ -1329,7 +1381,7 @@ class Window(Adw.ApplicationWindow):
     # --- list
 
     def show_view(self, key):
-        self.view = key
+        self.view, self.limit = key, self.PAGE
         if key != "today":
             self.step_of = ""
         goals = key == "goals"
@@ -1355,6 +1407,9 @@ class Window(Adw.ApplicationWindow):
             st = _("{day}, all done for today", day=g)
         else:
             st = _("{day}, nothing planned", day=g)
+        if self.has_css_class("narrow"):  # the weekday goes, so the line stays clear of the sun
+            st = st.removeprefix(f"{g}, ")
+            st = st[0].upper() + st[1:]
         self.status_lbl.set_label(st)
         self.sky.queue_draw()
 
@@ -1363,7 +1418,7 @@ class Window(Adw.ApplicationWindow):
         tmr = [t for t in soon if t.day == today + timedelta(days=1)]
         for k, n in (("today", len(op)), ("tomorrow", len(tmr)), ("soon", len(soon)), ("all", len(opened)),
                      ("goals", sum(not g.done for g in s.goals_now()))):
-            self.tabs[k][1].set_label(str(n) if n else "")
+            self.tabs[k][1].set_label("99+" if n > 99 else str(n) if n else "")
 
         groups = []  # (heading, tasks, show date, show tag)
         q = fold(self.search.get_text().strip()) if self.search_btn.get_active() else ""
@@ -1404,10 +1459,16 @@ class Window(Adw.ApplicationWindow):
             self.show_goals(today)
             self.stack.set_visible_child_name("list")
             return
-        shown = 0
+        shown, limit = 0, self.limit
         for name, items, sd, st in groups:
             if not items:
                 continue
+            if shown >= limit:
+                more = Gtk.Button(label=_("Show more"), halign=Gtk.Align.CENTER, margin_top=14)
+                more.add_css_class("carry")
+                more.connect("clicked", self.show_more)
+                self.list.append(Gtk.ListBoxRow(activatable=False, selectable=False, focusable=False, child=more))
+                break
             if name:
                 r = Gtk.ListBoxRow(activatable=False, selectable=False, focusable=False)
                 r.set_child(label(name, "group", *(["hot"] if name == _("Urgent") else []), margin_start=12, margin_top=18 if shown else 10,
@@ -1427,6 +1488,12 @@ class Window(Adw.ApplicationWindow):
             self.empty_t.set_label(title)
             self.empty_b.set_label(body)
         self.stack.set_visible_child_name("list" if shown else "empty")
+
+    def show_more(self, _b):
+        self.limit += self.PAGE
+        at = self.scroll.get_vadjustment().get_value()
+        self.refresh()
+        GLib.idle_add(lambda: self.scroll.get_vadjustment().set_value(at) and False)
 
     def show_goals(self, today):
         s = self.store
@@ -1939,13 +2006,36 @@ class Window(Adw.ApplicationWindow):
             self.bell.terminate()
         self.bell = None
 
-    def on_close(self, *_args):
-        # Closed with a timer running: hide, so the bell still rings.
+    def waiting_for(self):
+        """What still has to ring or remind today: None, '' for a timer, or a time."""
         if any(t.timer_end and not t.done for t in self.store.tasks):
-            self.set_visible(False)
-            self.notify("background", _("Timer keeps running"), _("Alaca opens again when the time is up."))
-            return True
-        return False
+            return ""
+        at = datetime.now()
+        return min((t.time for t in self.store.tasks if not t.done and not t.notified and t.time
+                    and t.date == at.date().isoformat() and t.time > f"{at:%H:%M}"), default=None)
+
+    def on_close(self, *_args):
+        self.remember_size()
+        wait = self.waiting_for()
+        if wait is None:
+            return False
+        # Something still has to ring: hide instead of quitting.
+        self.set_visible(False)
+        self.hidden_at = clock.time()
+        self.notify("background", _("Alaca stays in the background"),
+                    _("Next reminder: {time}", time=wait) if wait else _("Alaca opens again when the time is up."))
+        return True
+
+    def remember_size(self):
+        if not self.is_maximized() and not self.is_fullscreen():
+            self.settings["width"], self.settings["height"] = self.get_default_size()
+            self.save_settings()
+
+    def save_settings(self):
+        try:
+            save_settings(self.settings)
+        except OSError as e:
+            print("settings:", e, file=sys.stderr)
 
     # --- on top and pinned
 
@@ -1956,7 +2046,7 @@ class Window(Adw.ApplicationWindow):
             return
         action.set_state(GLib.Variant("b", on))
         self.settings[key] = on
-        save_settings(self.settings)
+        self.save_settings()
         if WINDOWS or self.x11_id():
             self.apply_pin()
             GLib.timeout_add(300, self.apply_pin)  # the first request can get lost
@@ -1965,9 +2055,15 @@ class Window(Adw.ApplicationWindow):
             app.restart = True
             app.quit()
 
+    def on_autostart(self, action, _p):
+        try:
+            action.set_state(GLib.Variant("b", autostart(not action.get_state().get_boolean())))
+        except OSError as e:
+            print("autostart:", e, file=sys.stderr)
+
     def on_language(self, _a, value):
         self.settings["lang"] = value.get_string()
-        save_settings(self.settings)
+        self.save_settings()
         self.get_application().rebuild()
 
     def x11_id(self):
@@ -2044,6 +2140,11 @@ class Window(Adw.ApplicationWindow):
         self.clock_lbl.set_label(f"{now():%H:%M}")
         self.sky.follow_clock()
         self.tick_timers()
+        if self.get_visible():
+            self.hidden_at = 0
+        elif self.hidden_at and clock.time() - self.hidden_at > 1800 and self.waiting_for() is None and not self.alarms:
+            self.get_application().quit()  # nothing left to wait for
+            return False
         if at.date() != self.last_day:
             self.last_day = at.date()
             self.refresh()
@@ -2110,7 +2211,7 @@ class App(Adw.Application):
         self.get_style_manager().connect("notify::dark", self.restyle)
         self.restyle()
         q = Gio.SimpleAction.new("quit", None)
-        q.connect("activate", lambda *_: self.quit())
+        q.connect("activate", lambda *_args: (self.win and self.win.remember_size(), self.quit()))
         self.add_action(q)
         for resp in ("stop", "more", "done"):
             a = Gio.SimpleAction.new(f"alarm-{resp}", GLib.VariantType("s"))

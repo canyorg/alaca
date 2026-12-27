@@ -22,14 +22,14 @@
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.7-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.8-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.7_all.deb
-sudo apt install ./alaca_1.7_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.8_all.deb
+sudo apt install ./alaca_1.8_all.deb
 ```
 
 Ubuntu 22.04 не поддерживается: там слишком старые системные библиотеки.
@@ -107,7 +107,7 @@ Ubuntu 22.04 не поддерживается: там слишком стары
 
 ### 8. Держать на виду
 
-В меню справа вверху: **Поверх всех окон**, **Закрепить на всех рабочих столах** (только Linux) и **Язык**.
+В меню справа вверху: **Поверх всех окон**, **Закрепить на всех рабочих столах** (только Linux), **Запускать вместе с компьютером** и **Язык**.
 
 ## Что можно писать
 
@@ -138,16 +138,9 @@ Alaca понимает тот язык, который выбран в прог�
 
 ## Полезно знать
 
-- **Запуск вместе с компьютером (Linux):**
-
-  ```bash
-  mkdir -p ~/.config/autostart
-  cp /usr/share/applications/io.github.canyorg.Alaca.desktop ~/.config/autostart/
-  ```
 - **Обновление:** закройте программу через Ctrl+Q и установите новую версию так же. Дела сохранятся.
-- **Резервная копия:** всё лежит в одном файле, `~/.local/share/alaca/tasks.json` (Windows: `%LOCALAPPDATA%\alaca\tasks.json`).
-- **Если закрыть окно**, пока идёт таймер, Alaca только спрячется и вернётся, когда время выйдет. Ctrl+Q закрывает её совсем.
-- **Напоминания** о делах со временем, например 15:30, приходят, только пока Alaca открыта.
+- **Резервная копия:** всё лежит в одном файле, `~/.local/share/alaca/tasks.json` (Windows: `%LOCALAPPDATA%\alaca\tasks.json`). В папке `backup` рядом хранятся последние семь дней, когда вы пользовались Alaca.
+- **Если закрыть окно**, пока идёт таймер или сегодня ещё есть напоминание, Alaca только спрячется. Ctrl+Q закрывает её совсем, тогда ничего не прозвенит.
 - **Wayland** не позволяет программе держать себя поверх других окон. С этой настройкой Alaca работает через XWayland и один раз перезапускается.
 - **Удаление:** `sudo dnf remove alaca` или `sudo apt remove alaca`, в Windows через *Установленные приложения*.
 

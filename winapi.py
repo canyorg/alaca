@@ -4,6 +4,7 @@
 import ctypes as C
 import os
 import subprocess
+import sys
 import winreg
 import winsound
 from ctypes import wintypes as W
@@ -93,6 +94,24 @@ def own_windows():
         return True
     user32.EnumWindows(visit, 0)
     return found
+
+
+def autostart(on=None):
+    run = r"Software\Microsoft\Windows\CurrentVersion\Run"
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, run, 0, winreg.KEY_READ | winreg.KEY_WRITE) as k:
+        if on:
+            script = "" if getattr(sys, "frozen", False) else f' "{Path(__file__).with_name("alaca.py")}"'
+            winreg.SetValueEx(k, "Alaca", 0, winreg.REG_SZ, f'"{sys.executable}"{script}')
+        elif on is not None:
+            try:
+                winreg.DeleteValue(k, "Alaca")
+            except FileNotFoundError:
+                pass
+        try:
+            winreg.QueryValueEx(k, "Alaca")
+            return True
+        except FileNotFoundError:
+            return False
 
 
 def set_topmost(on):

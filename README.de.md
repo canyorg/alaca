@@ -22,14 +22,14 @@ Eine Aufgabenliste für Linux und Windows, unter einem Himmel, der der Uhr folgt
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.7-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.8-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.7_all.deb
-sudo apt install ./alaca_1.7_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.8_all.deb
+sudo apt install ./alaca_1.8_all.deb
 ```
 
 Ubuntu 22.04 wird nicht unterstützt, die Systembibliotheken sind zu alt.
@@ -107,7 +107,7 @@ Was du mit **Erledigte löschen** entfernst, fehlt auch im Bericht. Also zuerst 
 
 ### 8. Im Blick behalten
 
-Im Menü oben rechts: **Immer im Vordergrund**, **Auf allen Arbeitsflächen anheften** (nur Linux) und **Sprache**.
+Im Menü oben rechts: **Immer im Vordergrund**, **Auf allen Arbeitsflächen anheften** (nur Linux), **Mit dem Rechner starten** und **Sprache**.
 
 ## Was du eintippen kannst
 
@@ -138,16 +138,9 @@ Alaca versteht die Sprache, die eingestellt ist.
 
 ## Gut zu wissen
 
-- **Mit dem Rechner starten (Linux):**
-
-  ```bash
-  mkdir -p ~/.config/autostart
-  cp /usr/share/applications/io.github.canyorg.Alaca.desktop ~/.config/autostart/
-  ```
 - **Aktualisieren:** mit Strg+Q beenden und die neue Version genauso installieren. Deine Aufgaben bleiben.
-- **Sicherung:** Alles steckt in einer Datei, `~/.local/share/alaca/tasks.json` (Windows: `%LOCALAPPDATA%\alaca\tasks.json`).
-- **Fenster schließen**, während ein Timer läuft, blendet Alaca nur aus; ist die Zeit um, kommt es zurück. Strg+Q beendet wirklich.
-- **Erinnerungen** für Aufgaben mit Uhrzeit, etwa 15:30, kommen nur, solange Alaca geöffnet ist.
+- **Sicherung:** Alles steckt in einer Datei, `~/.local/share/alaca/tasks.json` (Windows: `%LOCALAPPDATA%\alaca\tasks.json`). Der Ordner `backup` daneben enthält die letzten sieben Tage, an denen du Alaca benutzt hast.
+- **Fenster schließen** blendet Alaca nur aus, solange ein Timer läuft oder heute noch eine Erinnerung ansteht. Strg+Q beendet wirklich, dann klingelt nichts mehr.
 - **Wayland:** Dort kann sich eine App nicht selbst in den Vordergrund setzen. Ist die Option an, läuft Alaca über XWayland und startet einmal neu.
 - **Entfernen:** `sudo dnf remove alaca` oder `sudo apt remove alaca`, unter Windows über *Installierte Apps*.
 

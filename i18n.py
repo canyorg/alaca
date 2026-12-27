@@ -134,7 +134,12 @@ T = {
     "Silence": ("Sustur", "Ausschalten", "Выключить"),
     "5 more minutes": ("5 dakika daha", "Noch 5 Minuten", "Ещё 5 минут"),
     "Task done": ("Bitti", "Erledigt", "Готово"),
-    "Timer keeps running": ("Sayaç arka planda sürüyor", "Timer läuft weiter", "Таймер продолжает идти"),
+    "Alaca stays in the background": ("Alaca arka planda açık", "Alaca läuft im Hintergrund weiter", "Alaca работает в фоне"),
+    "Next reminder: {time}": ("Sıradaki hatırlatma: {time}", "Nächste Erinnerung: {time}", "Следующее напоминание: {time}"),
+    "Could not save, is the disk full?": ("Kaydedilemedi, disk dolu olabilir", "Nicht gespeichert, ist die Festplatte voll?",
+                                          "Не удалось сохранить. Возможно, диск заполнен"),
+    "Show more": ("Daha fazla göster", "Mehr anzeigen", "Показать ещё"),
+    "Start with the computer": ("Bilgisayarla birlikte aç", "Mit dem Rechner starten", "Запускать вместе с компьютером"),
     "Alaca opens again when the time is up.": (
         "Süre dolunca Alaca kendisi açılır.", "Alaca öffnet sich wieder, wenn die Zeit um ist.",
         "Alaca откроется снова, когда время выйдет."),
@@ -366,10 +371,11 @@ def past_day(d, today=None):
     return f"{s} {weekday(d).lower() if lang == 'ru' else weekday(d)}"
 
 
-def add_month(d, n=1):
+def add_month(d, n=1, day=0):
+    """day: the wanted day of the month, if it is not the one of d"""
     m = d.month - 1 + n
     y, m = d.year + m // 12, m % 12 + 1
-    return date(y, m, min(d.day, calendar.monthrange(y, m)[1]))
+    return date(y, m, min(day or d.day, calendar.monthrange(y, m)[1]))
 
 
 # ---------------------------------------------------------------- parser

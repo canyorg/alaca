@@ -22,14 +22,14 @@ A to-do list for Linux and Windows, under a sky that follows the time of day. Th
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.7-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.8-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.7_all.deb
-sudo apt install ./alaca_1.7_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.8_all.deb
+sudo apt install ./alaca_1.8_all.deb
 ```
 
 Ubuntu 22.04 is not supported, its system libraries are too old.
@@ -107,7 +107,7 @@ Tasks you removed with **Clear finished tasks** are gone from the report too, so
 
 ### 8. Keep it in sight
 
-In the menu at the top right: **Always on top**, **Pin to all workspaces** (Linux only) and **Language**.
+In the menu at the top right: **Always on top**, **Pin to all workspaces** (Linux only), **Start with the computer** and **Language**.
 
 ## What you can type
 
@@ -138,16 +138,9 @@ Alaca understands the language it is set to.
 
 ## Good to know
 
-- **Start with the computer (Linux):**
-
-  ```bash
-  mkdir -p ~/.config/autostart
-  cp /usr/share/applications/io.github.canyorg.Alaca.desktop ~/.config/autostart/
-  ```
 - **Update:** quit with Ctrl+Q and install the new version the same way. Your tasks stay.
-- **Backup:** everything is in one file, `~/.local/share/alaca/tasks.json` (Windows: `%LOCALAPPDATA%\alaca\tasks.json`).
-- **Closing the window** while a timer runs only hides it; Alaca comes back when the time is up. Ctrl+Q really quits.
-- **Reminders** for tasks with a time, such as 15:30, arrive only while Alaca is open.
+- **Backup:** everything is in one file, `~/.local/share/alaca/tasks.json` (Windows: `%LOCALAPPDATA%\alaca\tasks.json`). The `backup` folder next to it keeps the last seven days you used Alaca.
+- **Closing the window** only hides Alaca while a timer runs or a reminder is still to come today. Ctrl+Q really quits, and then nothing rings.
 - **Wayland** does not let an app put itself on top. With that option on, Alaca runs through XWayland and restarts once.
 - **Remove:** `sudo dnf remove alaca` or `sudo apt remove alaca`, on Windows under *Installed apps*.
 

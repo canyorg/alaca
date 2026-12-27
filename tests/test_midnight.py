@@ -78,6 +78,45 @@ def check():
     assert [t.title for t in s.today_open()] == ["Rapor", "diş hekimi"] and "Bugün" not in texts(w.list)
     w.tabs["done"][0].set_active(True)
     assert "26 Aralık Cumartesi" in texts(w.list)
+    # closing: quit when nothing is due, hide while a reminder or a timer is still to come
+    clock[0] = dt.datetime(2026, 12, 29, 8, 0)
+    told = []
+    w.notify = lambda key, title, body, alarm=None: told.append((key, title, body))
+    assert w.waiting_for() is None and not w.on_close()
+    s.tasks.append(u.Task("Toplantı", date="2026-12-29", time="15:30"))
+    assert w.waiting_for() == "15:30" and w.on_close() and not w.get_visible()
+    assert told[-1][2] == "Sıradaki hatırlatma: 15:30"
+    clock[0] = dt.datetime(2026, 12, 29, 15, 30)
+    w.tick()
+    assert told[-1][1] == "Toplantı" and w.waiting_for() is None
+    w.present()
+    report.start_timer(900)
+    assert w.waiting_for() == ""
+    report.clear_timer()
+
+    # a long history opens in pages
+    for i in range(400):
+        d = dt.date(2026, 12, 28) - dt.timedelta(days=i // 10)
+        s.tasks.append(u.Task(f"n{i}", date=d.isoformat(), done_at=f"{d}T10:00:00"))
+    w.tabs["today"][0].set_active(True)
+    w.tabs["done"][0].set_active(True)
+    count = lambda: sum(x.startswith("n") for x in texts(w.list))  # noqa: E731
+    first = count()
+    assert 140 <= first <= 170 and "Daha fazla göster" in texts(w.list)
+    w.show_more(None)
+    assert count() > first + 100
+
+    # rows that are gone must really be gone
+    import gc
+    import weakref
+    row = u.TaskRow(w, s.tasks[0])
+    gone = weakref.ref(row)
+    w.list.append(row)
+    w.list.remove(row)
+    del row
+    gc.collect()
+    assert gone() is None, "a list row leaks"
+
     # a long line of small print must wrap, not widen the window
     u.i18n.lang = "ru"
     g = u.Goal("x" * 12, "week", "2026-12-21", 30, 30, True, done_at="2026-12-26T10:00:00")
