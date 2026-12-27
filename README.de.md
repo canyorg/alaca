@@ -13,6 +13,7 @@ Eine Aufgabenliste für Linux und Windows, unter einem Himmel, der der Uhr folgt
 - Timer, die neben der Aufgabe herunterzählen und am Ende klingeln
 - Ziele für Woche, Monat und Jahr, verknüpft mit dem, was heute ansteht
 - Unerledigtes kommt mit in den nächsten Tag, Erledigtes behält seine Uhrzeit
+- Ein PDF-Bericht über alles Erledigte und die erreichten Ziele
 - Englisch, Türkisch, Deutsch und Russisch
 - Deine Aufgaben bleiben auf deinem Rechner: kein Konto, kein Internet
 
@@ -21,14 +22,14 @@ Eine Aufgabenliste für Linux und Windows, unter einem Himmel, der der Uhr folgt
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.6-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.7-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.6_all.deb
-sudo apt install ./alaca_1.6_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.7_all.deb
+sudo apt install ./alaca_1.7_all.deb
 ```
 
 Ubuntu 22.04 wird nicht unterstützt, die Systembibliotheken sind zu alt.
@@ -53,7 +54,7 @@ Beim Tippen zeigt Alaca über dem Feld, was erkannt wurde: Tag, Uhrzeit, Schlagw
 
 ### 2. Wenn es dringend ist
 
-Beim Eintippen auf den Blitz neben dem **+** drücken, `!!` oder das Wort `dringend` schreiben oder Strg+U benutzen. Bei einer vorhandenen Aufgabe mit der Maus darüberfahren und auf den Blitz klicken.
+Beim Eintippen auf die Sirene neben dem **+** drücken, `!!` oder das Wort `dringend` schreiben oder Strg+U benutzen. Bei einer vorhandenen Aufgabe mit der Maus darüberfahren und auf die Sirene klicken.
 
 Dringendes steht unter **Dringend** ganz oben, vor allem anderen, und kommt mit in den nächsten Tag, bis es erledigt ist. **Wichtig** ist eine Stufe darunter: Das rote `!` stellt eine Aufgabe vor die anderen desselben Tages.
 
@@ -96,7 +97,15 @@ Mit **Nächste** planst du voraus. Ein Ziel mit `jede Woche` beginnt von selbst 
 
 ![Ziele, ein Ziel eintippen, einen Schritt für heute planen](docs/de/goals.png)
 
-### 7. Im Blick behalten
+### 7. Einen Bericht erstellen
+
+Im Menü oben rechts **Bericht erstellen** wählen, dann **Alles bis heute**, **Diese Woche**, **Dieser Monat** oder **Dieses Jahr**. Alaca fragt, wohin das PDF gespeichert werden soll. Darin stehen erreichte, laufende und nicht erreichte Ziele, alles Erledigte mit Tag und Uhrzeit und was noch offen ist.
+
+Was du mit **Erledigte löschen** entfernst, fehlt auch im Bericht. Also zuerst den Bericht erstellen.
+
+![Der Bericht](docs/de/report.png)
+
+### 8. Im Blick behalten
 
 Im Menü oben rechts: **Immer im Vordergrund**, **Auf allen Arbeitsflächen anheften** (nur Linux) und **Sprache**.
 

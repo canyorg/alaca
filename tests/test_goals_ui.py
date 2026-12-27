@@ -103,6 +103,11 @@ def check():
         w.goal_menu(r, 10, 10)
     u.GoalDialog(w, books).save()
     w.shortcuts()
+    pdf = Path(home) / "r.pdf"
+    w.save_report(str(pdf), u.report.collect(s))
+    assert pdf.read_bytes().startswith(b"%PDF")
+    w.save_report(str(Path(home) / "no" / "such" / "folder.pdf"), u.report.collect(s))  # a toast, not a crash
+    w.activate_action("win.report", GLib.Variant("s", "week"))
     again = u.Store()
     assert {g.id for g in again.goals} == {g.id for g in s.goals} and not again.recovered
     # a file from version 1.2 has no goals

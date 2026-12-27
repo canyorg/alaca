@@ -13,6 +13,7 @@ A to-do list for Linux and Windows, under a sky that follows the time of day. Th
 - Timers that count down next to the task and ring at the end
 - Goals for the week, the month and the year, linked to what you do today
 - Unfinished tasks come along to the next day, finished ones keep their time
+- A PDF report of what you finished and which goals you reached
 - English, Turkish, German and Russian
 - Your tasks stay on your computer: no account, no internet
 
@@ -21,14 +22,14 @@ A to-do list for Linux and Windows, under a sky that follows the time of day. Th
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.6-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.7-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.6_all.deb
-sudo apt install ./alaca_1.6_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.7_all.deb
+sudo apt install ./alaca_1.7_all.deb
 ```
 
 Ubuntu 22.04 is not supported, its system libraries are too old.
@@ -53,7 +54,7 @@ While you type, Alaca shows what it understood above the box: the day, the time,
 
 ### 2. When it is urgent
 
-Press the lightning bolt next to **+** while typing, write `!!` or the word `urgent`, or press Ctrl+U. For a task you already have, move the mouse over it and click the bolt.
+Press the siren next to **+** while typing, write `!!` or the word `urgent`, or press Ctrl+U. For a task you already have, move the mouse over it and click the siren.
 
 Urgent tasks stand at the very top under **Urgent**, before everything else, and come along the next day until they are done. **Important** is a step below that: the red `!` puts a task ahead of the others of its day.
 
@@ -96,7 +97,15 @@ Turn on **Next** to plan ahead. A goal with `every week` starts again by itself 
 
 ![Goals, typing a goal, planning a step for today](docs/en/goals.png)
 
-### 7. Keep it in sight
+### 7. Get a report
+
+Open the menu at the top right, choose **Get a report** and then **Everything so far**, **This week**, **This month** or **This year**. Alaca asks where to save the PDF. It holds the goals you reached, those in progress and those you missed, every finished task with day and time, and what is still open.
+
+Tasks you removed with **Clear finished tasks** are gone from the report too, so get the report first.
+
+![The report](docs/en/report.png)
+
+### 8. Keep it in sight
 
 In the menu at the top right: **Always on top**, **Pin to all workspaces** (Linux only) and **Language**.
 

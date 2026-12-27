@@ -61,11 +61,13 @@ gi.require_version("PangoCairo", "1.0")
 import cairo  # noqa: E402
 from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gsk, Gtk, Pango, PangoCairo  # noqa: E402
 
+import report  # noqa: E402
+
 if WINDOWS:
     import winapi
 
 APP_ID = "io.github.canyorg.Alaca"
-VERSION = "1.6"
+VERSION = "1.7"
 
 REPEATS = {"": "Never", "daily": "Every day", "weekly": "Every week", "monthly": "Every month"}
 
@@ -312,8 +314,9 @@ class Sky(Gtk.Widget):
 
     HEIGHT = 236
 
-    def __init__(self, title=()):
+    def __init__(self, title=(), at=None):
         super().__init__(hexpand=True)
+        self.at = at  # a fixed hour, for pictures
         self.set_size_request(-1, self.HEIGHT)
         self.title = title  # labels on the sky; the sun keeps clear of them
         self.minute = None
@@ -358,7 +361,7 @@ class Sky(Gtk.Widget):
 
     def draw(self, cr, w, h):
         t = now()
-        hour = t.hour + t.minute / 60
+        hour = t.hour + t.minute / 60 if self.at is None else self.at
         top, mid, low, sun, far, near, ink = phase(hour)
         night = darkness(hour)
         text = max((w - 680) / 2, 0) + 22 + max((lb.get_layout().get_pixel_size()[0] for lb in self.title), default=260)
@@ -477,6 +480,7 @@ DARK = dict(ground="#1A2040", ink="#EDF0FB", soft="#A9B3D6", line="#2E3763", fie
             hover="#232A50", accent="#FFB65C", fill="#FFB65C", tick="#33200A", late="#FF97A3", red="#FF6374",
             chip="#4A3A4C", chipink="#FFD9A6", pop="#262E57", ring="#7480AF")
 
+# Font sizes must be whole pixels: at 13.5px the GPU renderers cut off the top of the letters.
 CSS = """
 @define-color accent_bg_color $fill;
 @define-color accent_fg_color $tick;
@@ -523,7 +527,7 @@ list.tasks > row.task:hover { background: $hover; }
 .group { font-family: $display;
          font-size: 17px; font-weight: 700; color: $ink; }
 .title { font-size: 16px; color: $ink; }
-.meta { font-size: 13.5px; color: $soft; padding: 1px 0; }
+.meta { font-size: 13px; color: $soft; padding: 1px 0; }
 .meta.late { color: $late; font-weight: 600; }
 .meta.tag { color: $accent; font-weight: 600; }
 .finished .title { color: $soft; text-decoration: line-through; }
@@ -533,18 +537,18 @@ row:hover button.bang, button.bang:focus-visible { opacity: .55; }
 button.bang.on, row:hover button.bang.on { color: $red; opacity: 1; }
 button.bang:hover { background: alpha($red, .13); color: $red; opacity: 1; }
 button.urgent { background: none; box-shadow: none; padding: 0; min-width: 34px; min-height: 34px; border-radius: 99px;
-    color: $soft; opacity: 0; transition: opacity 140ms; }
-row:hover button.urgent, button.urgent:focus-visible { opacity: .55; }
+    color: $red; opacity: 0; transition: opacity 140ms; -gtk-icon-size: 18px; }
+row:hover button.urgent, button.urgent:focus-visible { opacity: .8; }
 button.urgent:hover { background: alpha($red, .13); color: $red; opacity: 1; }
 button.urgent.on, row:hover button.urgent.on { background: $red; color: $ground; opacity: 1; border-radius: 9px;
-    padding: 2px 10px; min-height: 26px; font-size: 13.5px; font-weight: 700; }
-.composer button.hurry { background: none; box-shadow: none; color: $soft; border-radius: 11px; min-width: 40px; min-height: 40px; padding: 0; }
-.composer button.hurry:hover { background: alpha($red, .13); color: $red; }
+    padding: 2px 10px; min-height: 26px; font-size: 13px; font-weight: 700; }
+.composer button.hurry { -gtk-icon-size: 20px; background: none; box-shadow: none; color: $red; border-radius: 11px; min-width: 40px; min-height: 40px; padding: 0; }
+.composer button.hurry:hover { background: alpha($red, .13); }
 .composer button.hurry:checked { background: $red; color: $field; }
 .chip.hot { background: $red; color: $ground; }
 .group.hot { color: $red; }
 button.countdown { background: $chip; color: $chipink; box-shadow: none; border-radius: 9px; padding: 3px 9px;
-    min-height: 24px; font-size: 14.5px; font-weight: 700; font-feature-settings: "tnum"; }
+    min-height: 24px; font-size: 14px; font-weight: 700; font-feature-settings: "tnum"; }
 button.countdown:hover { background: mix($chip, $fill, .35); }
 button.countdown.last { background: $red; color: $ground; }
 button.countdown.paused { background: $hover; color: $soft; }
@@ -564,20 +568,20 @@ checkbutton.sun > check:checked { background: $fill; border-color: $fill; color:
 .composer button.add { background: $fill; color: $tick; border-radius: 11px; min-width: 40px; min-height: 40px; padding: 0; }
 .composer button.add:disabled { background: transparent; color: $soft; }
 .chip { background: $chip; color: $chipink; border-radius: 9px; padding: 3px 7px 3px 10px; min-height: 24px;
-        font-size: 13.5px; font-weight: 600; box-shadow: none; }
+        font-size: 13px; font-weight: 600; box-shadow: none; }
 .chip:hover { background: mix($chip, $fill, .35); }
 button.ring { background: none; box-shadow: none; padding: 0; min-width: 44px; min-height: 44px; border-radius: 99px;
-    color: $ink; font-size: 12.5px; font-weight: 700; font-feature-settings: "tnum"; }
+    color: $ink; font-size: 12px; font-weight: 700; font-feature-settings: "tnum"; }
 button.ring:hover { background: alpha($fill, .18); }
 .goal.past .title { color: $soft; }
 .hint { font-size: 14px; color: $soft; }
 button.step { background: none; box-shadow: none; color: $soft; border-radius: 99px; min-width: 34px; min-height: 34px; padding: 0; }
 button.step:hover { background: alpha($fill, .22); color: $ink; }
 button.carry { background: $chip; color: $chipink; box-shadow: none; border-radius: 9px; padding: 3px 11px; min-height: 26px;
-    font-size: 13.5px; font-weight: 600; }
+    font-size: 13px; font-weight: 600; }
 button.carry:hover { background: mix($chip, $fill, .35); }
 .period { background: none; box-shadow: none; border: 1px solid $line; border-radius: 9px; padding: 3px 12px; min-height: 26px;
-    font-size: 13.5px; font-weight: 600; color: $soft; }
+    font-size: 13px; font-weight: 600; color: $soft; }
 .period:hover { background: $hover; }
 .period:checked { background: $chip; border-color: $chip; color: $chipink; }
 .empty-title { font-family: $display;
@@ -682,6 +686,13 @@ class Wrap(Gtk.LayoutManager):
                 Graphene.Point().init(width - x - w if rtl else x, y)))
 
 
+def evening(cr, w, h):
+    """The cover of the report: the day is done."""
+    sky = Sky(at=17.6)
+    sky.set_ground("#FFFFFF")
+    sky.draw(cr, w, h)
+
+
 def finished_at(item, with_day):
     at = datetime.fromisoformat(item.done_at)
     day = f"{when(at.date())} " if with_day else ""
@@ -753,7 +764,10 @@ class TaskRow(Gtk.ListBoxRow):
             hurry.add_css_class("urgent")
             if t.urgent:
                 hurry.add_css_class("on")
-                hurry.set_label(_("Urgent"))
+                inner = Gtk.Box(spacing=6)
+                inner.append(Gtk.Image(icon_name="alaca-urgent-symbolic", pixel_size=16))
+                inner.append(Gtk.Label(label=_("Urgent")))
+                hurry.set_child(inner)
             else:
                 hurry.set_icon_name("alaca-urgent-symbolic")
             hurry.connect("clicked", lambda *_a: win.toggle_urgent(t))
@@ -1117,6 +1131,12 @@ class Window(Adw.ApplicationWindow):
             i.set_action_and_target_value("win.lang", GLib.Variant("s", code))
             langs.append_item(i)
         menu.append_submenu(_("Language"), langs)
+        rep = Gio.Menu()
+        for code, name in (("", _("Everything so far")), *((p, _(f"This {p}")) for p in gl.PERIODS)):
+            i = Gio.MenuItem.new(name, None)
+            i.set_action_and_target_value("win.report", GLib.Variant("s", code))
+            rep.append_item(i)
+        menu.append_submenu(_("Get a report"), rep)
         menu.append(_("Clear finished tasks"), "win.clear-done")
         menu.append(_("Keyboard shortcuts"), "win.shortcuts")
         menu.append(_("About Alaca"), "win.about")
@@ -1282,6 +1302,9 @@ class Window(Adw.ApplicationWindow):
             a = Gio.SimpleAction.new_stateful(key, None, GLib.Variant("b", self.settings[key]))
             a.connect("activate", self.on_pin)
             self.add_action(a)
+        a = Gio.SimpleAction.new("report", GLib.VariantType("s"))
+        a.connect("activate", lambda _a, v: self.ask_report(v.get_string()))
+        self.add_action(a)
         a = Gio.SimpleAction.new_stateful("lang", GLib.VariantType("s"), GLib.Variant("s", self.settings["lang"]))
         a.connect("activate", self.on_language)
         self.add_action(a)
@@ -1960,6 +1983,46 @@ class Window(Adw.ApplicationWindow):
             x11_state(xid, "_NET_WM_STATE_ABOVE", self.settings["above"])
             x11_state(xid, "_NET_WM_STATE_STICKY", self.settings["sticky"])
         return False
+
+    # --- report
+
+    def ask_report(self, period):
+        data = report.collect(self.store, period or None)
+        if data.empty:
+            self.toasts.add_toast(Adw.Toast(title=_("Nothing to report yet")))
+            return
+        d = Gtk.FileDialog(title=_("Get a report"), initial_name=f"Alaca-{_('Report')}-{date.today()}.pdf")
+        docs = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS)
+        if docs and Path(docs).is_dir():
+            d.set_initial_folder(Gio.File.new_for_path(docs))
+        kind = Gtk.FileFilter()
+        kind.set_name("PDF")
+        kind.add_mime_type("application/pdf")
+        kind.add_pattern("*.pdf")
+        kinds = Gio.ListStore.new(Gtk.FileFilter)
+        kinds.append(kind)
+        d.set_filters(kinds)
+
+        def chosen(dialog, res):
+            try:
+                f = dialog.save_finish(res)
+            except GLib.Error:  # cancelled
+                return
+            self.save_report(f.get_path(), data)
+        d.save(self, None, chosen)
+
+    def save_report(self, path, data):
+        try:
+            if not path:
+                raise OSError("not a local file")
+            report.write(path, data, self.store, evening)
+        except (OSError, cairo.Error, MemoryError) as e:
+            print("report:", e, file=sys.stderr)
+            self.toasts.add_toast(Adw.Toast(title=_("The report could not be saved")))
+            return
+        t = Adw.Toast(title=_("Report saved"), button_label=_("Open"), timeout=10)
+        t.connect("button-clicked", lambda *_a: Gtk.FileLauncher.new(Gio.File.new_for_path(path)).launch(self, None, None))
+        self.toasts.add_toast(t)
 
     # --- other
 

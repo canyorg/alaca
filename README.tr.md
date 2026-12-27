@@ -13,6 +13,7 @@ Linux ve Windows için, gökyüzü saate göre değişen bir yapılacaklar uygul
 - İşin yanında geriye sayan ve bitince çalan sayaç
 - Haftalık, aylık ve yıllık hedefler, bugün yaptıklarına bağlı
 - Yarım kalan işler ertesi güne seninle gelir, bitenlerin saati kayıtlı kalır
+- Bitirdiklerini ve ulaştığın hedefleri gösteren PDF rapor
 - İngilizce, Türkçe, Almanca ve Rusça
 - İşlerin bilgisayarında durur: hesap yok, internet yok
 
@@ -21,14 +22,14 @@ Linux ve Windows için, gökyüzü saate göre değişen bir yapılacaklar uygul
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.6-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.7-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.6_all.deb
-sudo apt install ./alaca_1.6_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.7_all.deb
+sudo apt install ./alaca_1.7_all.deb
 ```
 
 Ubuntu 22.04 desteklenmiyor, sistem kütüphaneleri çok eski.
@@ -53,7 +54,7 @@ Sen yazarken Alaca ne anladığını kutunun üstünde gösterir: gün, saat, et
 
 ### 2. Acil bir iş varsa
 
-Yazarken **+** düğmesinin yanındaki şimşeğe bas, `!!` ya da `acil` yaz veya Ctrl+U kullan. Listedeki bir iş için fareyi üstüne getirip şimşeğe tıkla.
+Yazarken **+** düğmesinin yanındaki sirene bas, `!!` ya da `acil` yaz veya Ctrl+U kullan. Listedeki bir iş için fareyi üstüne getirip sirene tıkla.
 
 Acil işler **Acil** başlığıyla her şeyin üstünde durur ve bitene kadar ertesi güne de gelir. **Önemli** bunun bir adım altıdır: kırmızı `!` işi kendi gününün diğer işlerinin önüne alır.
 
@@ -96,7 +97,15 @@ Gelecek yıl B1 sınavı
 
 ![Hedefler, yazarak hedef ekleme, bugüne adım ekleme](docs/tr/goals.png)
 
-### 7. Göz önünde tut
+### 7. Rapor al
+
+Sağ üstteki menüyü aç, **Rapor al** de ve seç: **Şu ana kadar hepsi**, **Bu hafta**, **Bu ay** ya da **Bu yıl**. Alaca PDF'i nereye kaydedeceğini sorar. İçinde ulaştığın, devam eden ve ulaşamadığın hedefler, günü ve saatiyle biten bütün işler ve bekleyen işler var.
+
+**Bitenleri temizle** ile sildiğin işler rapordan da çıkar, önce raporu al.
+
+![Rapor](docs/tr/report.png)
+
+### 8. Göz önünde tut
 
 Sağ üstteki menüde: **Her zaman üstte**, **Sabitle (tüm çalışma alanlarında)** (yalnızca Linux) ve **Dil**.
 

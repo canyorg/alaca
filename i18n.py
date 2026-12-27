@@ -144,6 +144,19 @@ T = {
     "The save file could not be read, a copy was kept": (
         "Kayıt dosyası okunamadı, yedeği saklandı", "Datei nicht lesbar, Kopie wurde aufbewahrt",
         "Файл не читается, копия сохранена"),
+    # report
+    "Get a report": ("Rapor al", "Bericht erstellen", "Получить отчёт"),
+    "Everything so far": ("Şu ana kadar hepsi", "Alles bis heute", "Всё до сегодня"),
+    "Report": ("Rapor", "Bericht", "Отчёт"),
+    "Goals reached": ("Ulaşılan hedefler", "Erreichte Ziele", "Достигнутые цели"),
+    "Goals in progress": ("Devam eden hedefler", "Laufende Ziele", "Цели в работе"),
+    "Goals not reached": ("Ulaşılamayan hedefler", "Nicht erreichte Ziele", "Недостигнутые цели"),
+    "Finished tasks": ("Biten işler", "Erledigte Aufgaben", "Сделанные дела"),
+    "Still open": ("Bekleyen işler", "Offene Aufgaben", "Ещё не сделано"),
+    "Report saved": ("Rapor kaydedildi", "Bericht gespeichert", "Отчёт сохранён"),
+    "Open": ("Aç", "Öffnen", "Открыть"),
+    "Nothing to report yet": ("Raporlanacak bir şey yok", "Noch nichts zu berichten", "Пока нечего показать в отчёте"),
+    "The report could not be saved": ("Rapor kaydedilemedi", "Bericht konnte nicht gespeichert werden", "Не удалось сохранить отчёт"),
     # shortcuts
     "Undo delete or move": ("Silmeyi ya da ertelemeyi geri al", "Löschen oder Verschieben rückgängig",
                             "Отменить удаление или перенос"),
@@ -235,6 +248,22 @@ def tasks_left(day, n, urgent=0):
     return {"en": f"{day}, {n} task{'s' * (n != 1)} left", "tr": f"{day}, {n} iş kaldı",
             "de": f"{day}, noch {n} Aufgabe{'n' * (n != 1)}",
             "ru": f"{day}, осталось {n} {ru_form(n, 'дело', 'дела', 'дел')}"}[lang]
+
+
+def summary(tasks, goals):
+    """First sentence of the report."""
+    if not goals:
+        return {"en": f"You finished {tasks} task{'s' * (tasks != 1)}.", "tr": f"{tasks} iş bitirdin.",
+                "de": f"Du hast {tasks} Aufgabe{'n' * (tasks != 1)} erledigt.",
+                "ru": f"Сделано: {tasks} {ru_form(tasks, 'дело', 'дела', 'дел')}."}[lang]
+    if lang == "tr":
+        return f"{tasks} iş bitirdin, {goals} hedefe ulaştın."
+    if lang == "de":
+        return (f"Du hast {tasks} Aufgabe{'n' * (tasks != 1)} erledigt und {goals} Ziel{'e' * (goals != 1)} erreicht.")
+    if lang == "ru":
+        return (f"Сделано: {tasks} {ru_form(tasks, 'дело', 'дела', 'дел')}. "
+                f"Достигнуто: {goals} {ru_form(goals, 'цель', 'цели', 'целей')}.")
+    return f"You finished {tasks} task{'s' * (tasks != 1)} and reached {goals} goal{'s' * (goals != 1)}."
 
 
 def finished_deleted(n):
