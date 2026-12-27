@@ -2,27 +2,18 @@
 
 **English** | [Türkçe](README.tr.md) | [Deutsch](README.de.md) | [Русский](README.ru.md)
 
-A to-do list under a sky that follows the time of day. The sun comes up at 7 in the east and sets at 19 in the west; then the moon rises and the light in the house goes on.
+A to-do list for Linux and Windows, under a sky that follows the time of day. The sun comes up at 7 in the east and sets at 19 in the west; then the moon rises and the light in the house goes on.
 
 ![Morning, evening and night](docs/en/day.png)
 
-## What it does
+## At a glance
 
-- **Just type it.** `Friday 18:30 dinner with Emma #friends !` becomes a task with a date, a time, a tag and a red exclamation mark.
-- **Goals for the week, the month and the year.** `Go running 3x every week` counts to three, and comes back next week. Plan a step for today straight from a goal; finishing it moves the goal forward. What you did not manage can be carried over.
-- **A new day starts by itself.** At midnight tomorrow's tasks become today's, unfinished ones come along under *Left over*, and finished ones move to *Done* with the time you finished them.
-- **Timers.** Right-click a task and give it 10 minutes, an hour or an end time like `17:30`. You get a notice 10 and 5 minutes before the end, then a bell.
-- **Move to tomorrow** with a right-click, and undo it if you change your mind.
-- **Repeating tasks:** every day, every week, every month.
-- **Always on top**, and on Linux also pinned to all workspaces.
-- **Four languages:** English, Turkish, German and Russian. It follows your system; you can change it in the menu.
-- **Private.** Your tasks stay in a file on your computer. No account, no network.
-
-![Goals, typing a goal, planning a step for today](docs/en/goals.png)
-
-![Left over from yesterday, finished tasks with their time](docs/en/days.png)
-
-![Context menu, timer, typing a task](docs/en/features.png)
+- Type a task the way you would say it; date, time and tag are picked out for you
+- Timers that count down next to the task and ring at the end
+- Goals for the week, the month and the year, linked to what you do today
+- Unfinished tasks come along to the next day, finished ones keep their time
+- English, Turkish, German and Russian
+- Your tasks stay on your computer: no account, no internet
 
 ## Install
 
@@ -39,13 +30,66 @@ wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.5_all.deb
 sudo apt install ./alaca_1.5_all.deb
 ```
 
-Ubuntu 22.04 is not supported: its libadwaita (1.1) is too old, Alaca needs 1.5.
+Ubuntu 22.04 is not supported, its system libraries are too old.
 
 **Windows 10, 11**
 
-Download `Alaca-Setup.exe` from [Releases](https://github.com/canyorg/alaca/releases/latest). It is not signed, so Windows may ask: choose *More info*, then *Run anyway*.
+Download `Alaca-Setup.exe` from [Releases](https://github.com/canyorg/alaca/releases/latest). The file is not signed, so Windows may ask: choose *More info*, then *Run anyway*.
 
 ![Alaca, Windows](docs/en/windows.png)
+
+## How to use it
+
+### 1. Add a task
+
+Type into the box at the bottom and press Enter:
+
+```
+Friday 18:30 dinner with Emma #friends !
+```
+
+While you type, Alaca shows what it understood above the box: the day, the time, the tag, and whether it is important. Click the × on anything that should stay text. Without a date the task goes to the tab you are in, so in **Tomorrow** it is added to tomorrow.
+
+### 2. Work through the day
+
+- **Finish:** click the circle. Click it again to take it back.
+- **Important:** move the mouse over the task and click the `!` on the right.
+- **Change:** click the task to edit its date, time, repeat, tag or note.
+- **Everything else:** right-click for **Move to tomorrow**, **Set a timer** and **Delete**. Deleting and moving can be undone.
+
+![Context menu, timer, typing a task](docs/en/features.png)
+
+### 3. Give a task a timer
+
+Right-click it, choose **Set a timer** and pick 10 to 60 minutes. Under **Other…** you can type any number of minutes, or the time it should end, like `17:30`. Click the countdown to pause it. You get a notice 10 and 5 minutes before the end, then the bell rings.
+
+### 4. When the day is over
+
+At midnight the tasks for tomorrow become today's. Whatever you did not finish comes along at the top, under **Left over**. What you finished is kept in **Done**, day by day, with the time.
+
+![Left over from yesterday, finished tasks with their time](docs/en/days.png)
+
+### 5. Set goals
+
+Open **Goals**, choose **Week**, **Month** or **Year** and type:
+
+```
+Go running 3x every week
+Read 12 books this year
+Learn Spanish next year
+```
+
+1. Click the ring each time you have done it once.
+2. Click **+** to plan a step for today. When you finish that task, the goal moves forward too.
+3. A goal you did not reach in time waits under **Left over**. **Carry over** brings it into the current week, month or year.
+
+Turn on **Next** to plan ahead. A goal with `every week` starts again by itself and shows how many weeks in a row you made it.
+
+![Goals, typing a goal, planning a step for today](docs/en/goals.png)
+
+### 6. Keep it in sight
+
+In the menu at the top right: **Always on top**, **Pin to all workspaces** (Linux only) and **Language**.
 
 ## What you can type
 
@@ -56,9 +100,9 @@ Download `Alaca-Setup.exe` from [Releases](https://github.com/canyorg/alaca/rele
 | Repeat | `every day`, `every week`, `every month`, `every monday` |
 | Tag | `#school` |
 | Important | `!` |
-| Goals | `3x`, `12 books`, `this month`, `every week`, `next year` |
+| In Goals | `3x`, `12 books`, `this month`, `every week`, `next year` |
 
-Alaca understands the language it is set to. If it picks out something you meant as text, click the × on it.
+Alaca understands the language it is set to.
 
 ## Shortcuts
 
@@ -67,17 +111,25 @@ Alaca understands the language it is set to. If it picks out something you meant
 | Ctrl+N | New task |
 | Ctrl+F | Search |
 | Alt+1–6 | Switch view |
-| Shift+F10 | Menu of the selected task |
-| Delete | Delete the selected task |
+| Shift+F10 | Menu of selected task |
+| Delete | Delete selected task |
 | Ctrl+Shift+Z | Undo delete or move |
 | Ctrl+Q | Quit |
 
 ## Good to know
 
-- Tasks are saved in `~/.local/share/alaca/tasks.json` (Windows: `%LOCALAPPDATA%\alaca\tasks.json`).
-- If you close the window while a timer runs, Alaca stays in the background and opens again when the time is up.
-- Reminders for tasks with a time, such as 15:30, arrive only while Alaca is open.
-- Wayland does not let an app put itself on top. With that option on, Alaca runs through XWayland and restarts once.
+- **Start with the computer (Linux):**
+
+  ```bash
+  mkdir -p ~/.config/autostart
+  cp /usr/share/applications/io.github.canyorg.Alaca.desktop ~/.config/autostart/
+  ```
+- **Update:** quit with Ctrl+Q and install the new version the same way. Your tasks stay.
+- **Backup:** everything is in one file, `~/.local/share/alaca/tasks.json` (Windows: `%LOCALAPPDATA%\alaca\tasks.json`).
+- **Closing the window** while a timer runs only hides it; Alaca comes back when the time is up. Ctrl+Q really quits.
+- **Reminders** for tasks with a time, such as 15:30, arrive only while Alaca is open.
+- **Wayland** does not let an app put itself on top. With that option on, Alaca runs through XWayland and restarts once.
+- **Remove:** `sudo dnf remove alaca` or `sudo apt remove alaca`, on Windows under *Installed apps*.
 
 ## Run from source
 
@@ -86,6 +138,8 @@ git clone https://github.com/canyorg/alaca.git
 cd alaca
 python3 alaca.py
 ```
+
+Needs Python 3.10, PyGObject, pycairo, GTK 4.12 and libadwaita 1.5 or newer.
 
 ## License
 

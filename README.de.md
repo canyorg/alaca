@@ -2,27 +2,18 @@
 
 [English](README.md) | [Türkçe](README.tr.md) | **Deutsch** | [Русский](README.ru.md)
 
-Eine Aufgabenliste unter einem Himmel, der der Uhr folgt. Um 7 geht im Osten die Sonne auf, um 19 Uhr im Westen unter. Dann kommt der Mond, und im Haus geht das Licht an.
+Eine Aufgabenliste für Linux und Windows, unter einem Himmel, der der Uhr folgt. Um 7 geht im Osten die Sonne auf, um 19 Uhr im Westen unter. Dann kommt der Mond, und im Haus geht das Licht an.
 
 ![Morgens, abends und nachts](docs/de/day.png)
 
-## Was Alaca kann
+## Auf einen Blick
 
-- **Einfach eintippen.** Aus `Freitag 18:30 Essen mit Jonas #freunde !` wird eine Aufgabe mit Datum, Uhrzeit, Tag und rotem Ausrufezeichen.
-- **Ziele für Woche, Monat und Jahr.** `Jede Woche 3x laufen` zählt bis drei und beginnt nächste Woche von vorn. Plane direkt aus einem Ziel einen Schritt für heute; ist er erledigt, kommt auch das Ziel voran. Was offen bleibt, lässt sich mitnehmen.
-- **Ein neuer Tag beginnt von selbst.** Um Mitternacht werden die Aufgaben von morgen zu denen von heute, Unerledigtes kommt unter *Noch offen* mit, Erledigtes wandert mit Uhrzeit nach *Erledigt*.
-- **Timer.** Rechtsklick auf eine Aufgabe und 10 Minuten, eine Stunde oder ein Ende wie `17:30` wählen. 10 und 5 Minuten vorher kommt ein Hinweis, am Ende klingelt es.
-- Per Rechtsklick **auf morgen verschieben** und bei Bedarf rückgängig machen.
-- **Wiederholungen:** jeden Tag, jede Woche, jeden Monat.
-- **Immer im Vordergrund**, unter Linux auch auf allen Arbeitsflächen.
-- **Vier Sprachen:** Englisch, Türkisch, Deutsch und Russisch. Alaca folgt der Systemsprache, im Menü lässt sie sich ändern.
-- **Privat.** Deine Aufgaben liegen in einer Datei auf deinem Rechner. Kein Konto, kein Internet.
-
-![Ziele, ein Ziel eintippen, einen Schritt für heute planen](docs/de/goals.png)
-
-![Offenes von gestern, Erledigtes mit Uhrzeit](docs/de/days.png)
-
-![Kontextmenü, Timer, Aufgabe eintippen](docs/de/features.png)
+- Aufgaben eintippen, wie man sie sagt; Datum, Uhrzeit und Tag werden erkannt
+- Timer, die neben der Aufgabe herunterzählen und am Ende klingeln
+- Ziele für Woche, Monat und Jahr, verknüpft mit dem, was heute ansteht
+- Unerledigtes kommt mit in den nächsten Tag, Erledigtes behält seine Uhrzeit
+- Englisch, Türkisch, Deutsch und Russisch
+- Deine Aufgaben bleiben auf deinem Rechner: kein Konto, kein Internet
 
 ## Installation
 
@@ -39,13 +30,66 @@ wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.5_all.deb
 sudo apt install ./alaca_1.5_all.deb
 ```
 
-Ubuntu 22.04 wird nicht unterstützt: Die libadwaita dort (1.1) ist zu alt, Alaca braucht 1.5.
+Ubuntu 22.04 wird nicht unterstützt, die Systembibliotheken sind zu alt.
 
 **Windows 10, 11**
 
 `Alaca-Setup.exe` unter [Releases](https://github.com/canyorg/alaca/releases/latest) herunterladen. Die Datei ist nicht signiert, Windows fragt daher eventuell nach: *Weitere Informationen*, dann *Trotzdem ausführen*.
 
 ![Alaca, Windows](docs/de/windows.png)
+
+## So benutzt du Alaca
+
+### 1. Eine Aufgabe hinzufügen
+
+Unten eintippen und Enter drücken:
+
+```
+Freitag 18:30 Essen mit Jonas #freunde !
+```
+
+Beim Tippen zeigt Alaca über dem Feld, was erkannt wurde: Tag, Uhrzeit, Schlagwort und ob es wichtig ist. Was Text bleiben soll, entfernst du mit dem ×. Ohne Datum landet die Aufgabe dort, wo du gerade bist, unter **Morgen** also bei morgen.
+
+### 2. Durch den Tag
+
+- **Erledigen:** auf den Kreis klicken. Ein zweiter Klick nimmt es zurück.
+- **Wichtig:** mit der Maus über die Aufgabe fahren und rechts auf das `!` klicken.
+- **Ändern:** auf die Aufgabe klicken, dort stehen Datum, Uhrzeit, Wiederholung, Tag und Notiz.
+- **Alles andere:** per Rechtsklick **Auf morgen verschieben**, **Timer stellen** und **Löschen**. Löschen und Verschieben lassen sich rückgängig machen.
+
+![Kontextmenü, Timer, Aufgabe eintippen](docs/de/features.png)
+
+### 3. Einen Timer stellen
+
+Rechtsklick auf die Aufgabe, **Timer stellen** und 10 bis 60 Minuten wählen. Unter **Andere Dauer…** gibst du beliebige Minuten oder ein Ende wie `17:30` ein. Ein Klick auf den Countdown hält ihn an. 10 und 5 Minuten vorher kommt ein Hinweis, am Ende klingelt es.
+
+### 4. Wenn der Tag vorbei ist
+
+Um Mitternacht werden die Aufgaben von morgen zu denen von heute. Was du nicht geschafft hast, kommt ganz oben unter **Noch offen** mit. Erledigtes steht unter **Erledigt**, nach Tagen sortiert und mit Uhrzeit.
+
+![Offenes von gestern, Erledigtes mit Uhrzeit](docs/de/days.png)
+
+### 5. Ziele setzen
+
+**Ziele** öffnen, **Woche**, **Monat** oder **Jahr** wählen und eintippen:
+
+```
+Jede Woche 3x laufen
+Dieses Jahr 12 Bücher lesen
+Nächstes Jahr Spanisch lernen
+```
+
+1. Nach jedem Mal einmal auf den Ring klicken.
+2. Mit **+** einen Schritt für heute planen. Ist er erledigt, kommt auch das Ziel voran.
+3. Was nicht rechtzeitig klappt, wartet unter **Noch offen**. **Mitnehmen** holt es in die laufende Woche, den Monat oder das Jahr.
+
+Mit **Nächste** planst du voraus. Ein Ziel mit `jede Woche` beginnt von selbst neu und zeigt, wie viele Wochen in Folge es geklappt hat.
+
+![Ziele, ein Ziel eintippen, einen Schritt für heute planen](docs/de/goals.png)
+
+### 6. Im Blick behalten
+
+Im Menü oben rechts: **Immer im Vordergrund**, **Auf allen Arbeitsflächen anheften** (nur Linux) und **Sprache**.
 
 ## Was du eintippen kannst
 
@@ -56,28 +100,36 @@ Ubuntu 22.04 wird nicht unterstützt: Die libadwaita dort (1.1) ist zu alt, Alac
 | Wiederholung | `jeden Tag`, `jede Woche`, `jeden Monat`, `jeden Montag` |
 | Tag | `#uni` |
 | Wichtig | `!` |
-| Ziele | `3x`, `12 Bücher`, `diesen Monat`, `jede Woche`, `nächstes Jahr` |
+| Bei Zielen | `3x`, `12 Bücher`, `diesen Monat`, `jede Woche`, `nächstes Jahr` |
 
-Alaca versteht die Sprache, die eingestellt ist. Wird etwas erkannt, das Text bleiben soll, klick auf das × daran.
+Alaca versteht die Sprache, die eingestellt ist.
 
 ## Tastenkürzel
 
 | Tasten | Aktion |
 | --- | --- |
-| Ctrl+N | Neue Aufgabe |
-| Ctrl+F | Suchen |
+| Strg+N | Neue Aufgabe |
+| Strg+F | Suchen |
 | Alt+1–6 | Ansicht wechseln |
-| Shift+F10 | Menü der gewählten Aufgabe |
-| Delete | Gewählte Aufgabe löschen |
-| Ctrl+Shift+Z | Löschen oder Verschieben rückgängig |
-| Ctrl+Q | Beenden |
+| Umschalt+F10 | Menü der gewählten Aufgabe |
+| Entf | Gewählte Aufgabe löschen |
+| Strg+Umschalt+Z | Löschen oder Verschieben rückgängig |
+| Strg+Q | Beenden |
 
 ## Gut zu wissen
 
-- Die Aufgaben liegen in `~/.local/share/alaca/tasks.json` (Windows: `%LOCALAPPDATA%\alaca\tasks.json`).
-- Schließt du das Fenster, während ein Timer läuft, bleibt Alaca im Hintergrund und öffnet sich wieder, wenn die Zeit um ist.
-- Erinnerungen für Aufgaben mit Uhrzeit, etwa 15:30, kommen nur, solange Alaca geöffnet ist.
-- Unter Wayland kann sich eine App nicht selbst in den Vordergrund setzen. Ist die Option an, läuft Alaca über XWayland und startet einmal neu.
+- **Mit dem Rechner starten (Linux):**
+
+  ```bash
+  mkdir -p ~/.config/autostart
+  cp /usr/share/applications/io.github.canyorg.Alaca.desktop ~/.config/autostart/
+  ```
+- **Aktualisieren:** mit Strg+Q beenden und die neue Version genauso installieren. Deine Aufgaben bleiben.
+- **Sicherung:** Alles steckt in einer Datei, `~/.local/share/alaca/tasks.json` (Windows: `%LOCALAPPDATA%\alaca\tasks.json`).
+- **Fenster schließen**, während ein Timer läuft, blendet Alaca nur aus; ist die Zeit um, kommt es zurück. Strg+Q beendet wirklich.
+- **Erinnerungen** für Aufgaben mit Uhrzeit, etwa 15:30, kommen nur, solange Alaca geöffnet ist.
+- **Wayland:** Dort kann sich eine App nicht selbst in den Vordergrund setzen. Ist die Option an, läuft Alaca über XWayland und startet einmal neu.
+- **Entfernen:** `sudo dnf remove alaca` oder `sudo apt remove alaca`, unter Windows über *Installierte Apps*.
 
 ## Aus dem Quellcode starten
 
@@ -86,6 +138,8 @@ git clone https://github.com/canyorg/alaca.git
 cd alaca
 python3 alaca.py
 ```
+
+Benötigt Python 3.10, PyGObject, pycairo, GTK 4.12 und libadwaita 1.5 oder neuer.
 
 ## Lizenz
 
