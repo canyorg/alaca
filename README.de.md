@@ -2,9 +2,9 @@
 
 [English](README.md) | [Türkçe](README.tr.md) | **Deutsch** | [Русский](README.ru.md)
 
-Eine Aufgabenliste, in der mit jeder erledigten Aufgabe die Sonne sinkt. Ist alles für heute geschafft, geht der Mond auf und im Haus das Licht an.
+Eine Aufgabenliste unter einem Himmel, der der Uhr folgt. Um 7 geht im Osten die Sonne auf, um 19 Uhr im Westen unter. Dann kommt der Mond, und im Haus geht das Licht an.
 
-![Heute, noch eine Aufgabe, alles erledigt](docs/de/day.png)
+![Morgens, abends und nachts](docs/de/day.png)
 
 ## Was Alaca kann
 
@@ -26,14 +26,14 @@ Eine Aufgabenliste, in der mit jeder erledigten Aufgabe die Sonne sinkt. Ist all
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.3-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.4-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.3_all.deb
-sudo apt install ./alaca_1.3_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.4_all.deb
+sudo apt install ./alaca_1.4_all.deb
 ```
 
 Ubuntu 22.04 wird nicht unterstützt: Die libadwaita dort (1.1) ist zu alt, Alaca braucht 1.5.

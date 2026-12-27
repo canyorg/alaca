@@ -156,10 +156,10 @@ T = {
         "jeden Tag, jede Woche, jeden Monat, jeden Montag",
         "каждый день, каждую неделю, каждый месяц, каждый понедельник"),
     "#school": ("#okul", "#uni", "#учёба"),
-    "The sun sets as you finish your tasks. When all are done, the light in the house comes on.": (
-        "İşlerin bittikçe güneş batar. Hepsi bitince evin ışığı yanar.",
-        "Mit jeder erledigten Aufgabe sinkt die Sonne. Ist alles geschafft, geht im Haus das Licht an.",
-        "С каждым сделанным делом солнце садится. Когда всё готово, в доме загорается свет."),
+    "The sky follows the time of day: the sun comes up at 7, and after sunset the moon and the light in the house take over.": (
+        "Gökyüzü saate göre değişir: güneş 7’de doğar, batınca ay çıkar ve evin ışığı yanar.",
+        "Der Himmel folgt der Uhr: Um 7 geht die Sonne auf, nach Sonnenuntergang leuchten der Mond und das Licht im Haus.",
+        "Небо следует за временем суток: в 7 утра встаёт солнце, а после заката светят луна и окна дома."),
     # goals
     "Goals": ("Hedefler", "Ziele", "Цели"),
     "Week": ("Hafta", "Woche", "Неделя"),

@@ -66,7 +66,8 @@ def tasks():
 app = u.App()
 
 
-def reset(done=0, dark=False, view="today", timers=True):
+def reset(done=0, dark=False, view="today", timers=True, at=(10, 20)):
+    u.now = lambda: datetime.now().replace(hour=at[0], minute=at[1])  # the sky and the clock, not the timers
     w = app.win
     s = w.store
     for t in list(s.tasks):
@@ -83,6 +84,7 @@ def reset(done=0, dark=False, view="today", timers=True):
     w.entry.set_text("")
     w.tabs[view][0].set_active(True)
     w.refresh()
+    w.sky.queue_draw()
     w.toasts.dismiss_all() if hasattr(w.toasts, "dismiss_all") else None
 
 
@@ -139,9 +141,9 @@ def save(widget, name):
     print("saved", name, w, h, flush=True)
 
 
-STEPS = [("today", lambda: reset()), ("sunset", lambda: reset(3)), ("night", lambda: reset(4, True)),
+STEPS = [("today", lambda: reset()), ("sunset", lambda: reset(3, at=(18, 5))), ("night", lambda: reset(4, True, at=(22, 10))),
          ("menu", menu), ("alarm", alarm), ("typing", typing),
-         ("goals", lambda: reset(view="goals")), ("goals-dark", lambda: reset(view="goals", dark=True)),
+         ("goals", lambda: reset(view="goals")), ("goals-dark", lambda: reset(view="goals", dark=True, at=(21, 0))),
          ("planning", planning), ("step", step)]
 
 

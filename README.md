@@ -2,9 +2,9 @@
 
 **English** | [Türkçe](README.tr.md) | [Deutsch](README.de.md) | [Русский](README.ru.md)
 
-A to-do list where the sun sets as you finish your tasks. When everything for today is done, the moon comes up and the light in the house goes on.
+A to-do list under a sky that follows the time of day. The sun comes up at 7 in the east and sets at 19 in the west; then the moon rises and the light in the house goes on.
 
-![Today, one task left, all done](docs/en/day.png)
+![Morning, evening and night](docs/en/day.png)
 
 ## What it does
 
@@ -26,14 +26,14 @@ A to-do list where the sun sets as you finish your tasks. When everything for to
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.3-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.4-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.3_all.deb
-sudo apt install ./alaca_1.3_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.4_all.deb
+sudo apt install ./alaca_1.4_all.deb
 ```
 
 Ubuntu 22.04 is not supported: its libadwaita (1.1) is too old, Alaca needs 1.5.

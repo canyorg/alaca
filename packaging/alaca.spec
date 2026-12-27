@@ -1,7 +1,7 @@
 Name:           alaca
-Version:        1.3
+Version:        1.4
 Release:        1
-Summary:        To-do list where the sun sets as you finish your tasks
+Summary:        To-do list under a sky that follows the time of day
 License:        MIT AND OFL-1.1
 URL:            https://github.com/canyorg/alaca
 BuildArch:      noarch
@@ -20,8 +20,8 @@ Recommends:     xorg-x11-server-Xwayland
 %global __brp_python_bytecompile %{nil}
 
 %description
-A to-do list for GNOME. The sun in the landscape sets as today's tasks get
-done, and the light in the house comes on when everything is finished.
+A to-do list for GNOME with tasks, timers and goals. The landscape at the top
+follows the clock: sunrise in the morning, moon and lit windows at night.
 English, Turkish, German and Russian.
 
 %install

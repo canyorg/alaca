@@ -16,9 +16,9 @@ Maintainer: Can Yorgancıoğlu <194302998+canyorg@users.noreply.github.com>
 Homepage: https://github.com/canyorg/alaca
 Depends: python3 (>= 3.10), python3-gi, python3-gi-cairo, gir1.2-gtk-4.0 (>= 4.12), gir1.2-adw-1 (>= 1.5), libx11-6, librsvg2-common, pipewire-bin | pulseaudio-utils | alsa-utils
 Recommends: xwayland
-Description: to-do list where the sun sets as you finish your tasks
- The sun in the landscape sets as today's tasks get done, and the light in
- the house comes on when everything is finished.
+Description: to-do list under a sky that follows the time of day
+ Tasks, timers and goals. The landscape at the top follows the clock:
+ sunrise in the morning, moon and lit windows at night.
  English, Turkish, German and Russian.
 C
 mkdir -p "$out"; dpkg-deb --root-owner-group -Zxz --build "$root" "$out/alaca_${version}_all.deb"

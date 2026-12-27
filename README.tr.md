@@ -2,9 +2,9 @@
 
 [English](README.md) | **Türkçe** | [Deutsch](README.de.md) | [Русский](README.ru.md)
 
-İşlerin bittikçe güneşin battığı bir yapılacaklar uygulaması. Bugünün işleri bitince ay çıkar ve evin ışığı yanar.
+Gökyüzü saate göre değişen bir yapılacaklar uygulaması. Güneş 7'de doğudan doğar, 19'da batıdan batar. Sonra ay çıkar ve evin ışığı yanar.
 
-![Bugün, tek iş kaldı, hepsi bitti](docs/tr/day.png)
+![Sabah, akşam ve gece](docs/tr/day.png)
 
 ## Neler yapıyor
 
@@ -26,14 +26,14 @@
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.3-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.4-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.3_all.deb
-sudo apt install ./alaca_1.3_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.4_all.deb
+sudo apt install ./alaca_1.4_all.deb
 ```
 
 Ubuntu 22.04 desteklenmiyor: libadwaita sürümü (1.1) çok eski, Alaca 1.5 istiyor.

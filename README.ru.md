@@ -2,9 +2,9 @@
 
 [English](README.md) | [Türkçe](README.tr.md) | [Deutsch](README.de.md) | **Русский**
 
-Список дел, в котором солнце садится по мере того, как вы заканчиваете дела. Когда на сегодня всё готово, восходит луна и в доме загорается свет.
+Список дел под небом, которое следует за временем суток. Солнце встаёт в 7 на востоке и садится в 19 на западе. Потом восходит луна, и в доме загорается свет.
 
-![Сегодня, осталось одно дело, всё готово](docs/ru/day.png)
+![Утро, вечер и ночь](docs/ru/day.png)
 
 ## Что умеет Alaca
 
@@ -26,14 +26,14 @@
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.3-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.4-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.3_all.deb
-sudo apt install ./alaca_1.3_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.4_all.deb
+sudo apt install ./alaca_1.4_all.deb
 ```
 
 Ubuntu 22.04 не поддерживается: там слишком старая libadwaita (1.1), а нужна 1.5.

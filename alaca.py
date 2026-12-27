@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: MIT
-"""Alaca: a to-do list where the sun sets as you finish your tasks."""
+"""Alaca: a to-do list under a sky that follows the time of day."""
 
 import json
 import math
@@ -65,7 +65,7 @@ if WINDOWS:
     import winapi
 
 APP_ID = "io.github.canyorg.Alaca"
-VERSION = "1.3"
+VERSION = "1.4"
 
 REPEATS = {"": "Never", "daily": "Every day", "weekly": "Every week", "monthly": "Every month"}
 
@@ -258,22 +258,46 @@ def _mix(a, b, t):
     return tuple(x + (y - x) * t for x, y in zip(a, b))
 
 
-#        progress  sky top     sky middle  horizon    sun        far hills  near hills  silhouette
+SUNRISE, SUNSET = 7, 19  # the sun is up in between; the moon has the other half
+
+#  hour   sky top    sky middle horizon    sun        far hills  near hills silhouette
+NIGHT = ("#10183F", "#26336F", "#5A6BAF", "#FFC27A", "#35427F", "#222C5E", "#0E1433")
 PHASES = [
-    (0.00, "#2B74AB", "#6FAFD0", "#F7DDB5", "#FFF3CF", "#8FB3C4", "#5E8DA6", "#274B66"),
-    (0.45, "#2C6A9F", "#8FAEBE", "#FFCF8C", "#FFE3A0", "#A3A3B0", "#6F7F99", "#2B4260"),
-    (0.78, "#43407F", "#C2607F", "#FFB066", "#FFD08A", "#9A5B84", "#5E4478", "#2C2450"),
-    (1.00, "#10183F", "#26336F", "#5A6BAF", "#FFC27A", "#35427F", "#222C5E", "#0E1433"),
+    (5.5, *NIGHT),
+    (6.6, "#34367A", "#8A5C92", "#F2A07E", "#FFC27A", "#75578C", "#45396F", "#211D49"),
+    (7.6, "#3B5C99", "#C98A93", "#FFC58A", "#FFD79A", "#A9809A", "#6C5F88", "#2E3358"),
+    (9.5, "#2B74AB", "#6FAFD0", "#F7DDB5", "#FFF3CF", "#8FB3C4", "#5E8DA6", "#274B66"),
+    (13.0, "#1F6CB0", "#5DA9DA", "#D8EAF0", "#FFF6D8", "#86B4CC", "#558CAA", "#234C69"),
+    (16.0, "#2C6A9F", "#8FAEBE", "#FFCF8C", "#FFE3A0", "#A3A3B0", "#6F7F99", "#2B4260"),
+    (18.3, "#43407F", "#C2607F", "#FFB066", "#FFD08A", "#9A5B84", "#5E4478", "#2C2450"),
+    (19.2, "#2B2C68", "#7C4C86", "#E58A72", "#FFC27A", "#6A4A83", "#40356C", "#1D1A44"),
+    (20.5, *NIGHT),
 ]
 PHASES = [(p[0], *map(_rgb, p[1:])) for p in PHASES]
 
 
-def phase(p):
+def phase(hour):
     for a, b in zip(PHASES, PHASES[1:]):
-        if p <= b[0]:
-            t = (p - a[0]) / (b[0] - a[0])
+        if a[0] <= hour <= b[0]:
+            t = (hour - a[0]) / (b[0] - a[0])
             return [_mix(x, y, t) for x, y in zip(a[1:], b[1:])]
-    return list(PHASES[-1][1:])
+    return list(PHASES[0][1:])
+
+
+def darkness(hour):
+    return max(1 - smooth(5.5, 7.2, hour), smooth(18.9, 20.5, hour))
+
+
+def path(part, w, h, left):
+    """Where the sun or moon stands: 0 rises in the east (left), 0.5 is highest, 1 sets in the west (right)."""
+    x0, x1 = min(left, w - 130), w - 42
+    rise, fall = (Sky.ridge(x, *Sky.far(h)) + 23 for x in (x0, x1))  # just behind the far hills
+    y0 = rise + (fall - rise) * part
+    return x0 + (x1 - x0) * part, y0 - (y0 - h * 0.36) * math.sin(math.pi * part)
+
+
+def now():
+    return datetime.now()
 
 
 def smooth(a, b, x):
@@ -282,33 +306,25 @@ def smooth(a, b, x):
 
 
 class Sky(Gtk.Widget):
-    """The more of today's tasks are done, the lower the sun."""
+    """The sky at this time of day: sunrise at 7 on the left, sunset at 19 on the right."""
 
     HEIGHT = 236
 
-    def __init__(self):
+    def __init__(self, title=()):
         super().__init__(hexpand=True)
         self.set_size_request(-1, self.HEIGHT)
-        self.p = 0.0
+        self.title = title  # labels on the sky; the sun keeps clear of them
+        self.minute = None
         self.ground = _rgb("#F1F5F9")
         rnd = random.Random(11)
         self.stars = [(rnd.random(), rnd.random() ** 1.3 * 0.62, rnd.uniform(0.6, 1.5),
                        rnd.uniform(0.45, 1)) for _ in range(80)]
-        self.anim = Adw.TimedAnimation.new(
-            self, 0, 0, 1300, Adw.CallbackAnimationTarget.new(self._step))
-        self.anim.set_easing(Adw.Easing.EASE_IN_OUT_CUBIC)
 
-    def _step(self, v):
-        self.p = v
-        self.queue_draw()
-
-    def set_progress(self, p):
-        if abs(self.anim.get_value_to() - p) < 1e-6:
-            return
-        self.anim.pause()
-        self.anim.set_value_from(self.p)
-        self.anim.set_value_to(p)
-        self.anim.play()
+    def follow_clock(self):
+        t = now()
+        if self.minute != (t.hour, t.minute):
+            self.minute = (t.hour, t.minute)
+            self.queue_draw()
 
     def set_ground(self, color):
         self.ground = _rgb(color)
@@ -319,6 +335,10 @@ class Sky(Gtk.Widget):
         if w > 0 and h > 0:
             cr = snap.append_cairo(Graphene.Rect().init(0, 0, w, h))
             self.draw(cr, w, h)
+
+    @staticmethod
+    def far(h):
+        return h * 0.76, 17, 0.0125, 0.6
 
     @staticmethod
     def ridge(x, base, amp, freq, ph):
@@ -335,9 +355,11 @@ class Sky(Gtk.Widget):
         cr.fill()
 
     def draw(self, cr, w, h):
-        p = self.p
-        top, mid, low, sun, far, near, ink = phase(p)
-        night = smooth(0.80, 1.0, p)
+        t = now()
+        hour = t.hour + t.minute / 60
+        top, mid, low, sun, far, near, ink = phase(hour)
+        night = darkness(hour)
+        text = max((w - 680) / 2, 0) + 22 + max((lb.get_layout().get_pixel_size()[0] for lb in self.title), default=260)
 
         g = cairo.LinearGradient(0, 0, 0, h * 0.86)
         g.add_color_stop_rgb(0, *top)
@@ -351,41 +373,52 @@ class Sky(Gtk.Widget):
         cr.set_source(g)
         cr.paint()
 
+        shade = cairo.LinearGradient(0, 0, text + 90, 0)  # a little calm behind the title
+        shade.add_color_stop_rgba(0, *top, 0.5)
+        shade.add_color_stop_rgba(0.6, *top, 0.38)
+        shade.add_color_stop_rgba(1, *top, 0)
+        fade = cairo.LinearGradient(0, h * 0.45, 0, h * 0.72)
+        fade.add_color_stop_rgba(0, 0, 0, 0, 1)
+        fade.add_color_stop_rgba(1, 0, 0, 0, 0)
+        cr.set_source(shade)
+        cr.mask(fade)
+
+        up = SUNRISE < hour < SUNSET
+        x, y = path((hour - SUNRISE) / (SUNSET - SUNRISE) if up else
+                    (hour - SUNSET) % 24 / (24 - SUNSET + SUNRISE), w, h, text + 34)
         if night > 0:
             for sx, sy, r, a in self.stars:
-                if sx * w < 300 and 30 < sy * h < 146:  # keep the sky behind the title clear
+                if sx * w < text + 12 and 30 < sy * h < 146:  # keep the sky behind the title clear
+                    continue
+                if not up and math.hypot(sx * w - x, sy * h - y) < 27:  # no stars through the dark side of the moon
                     continue
                 cr.set_source_rgba(1, 1, 1, a * night)
                 cr.arc(sx * w, sy * h, r, 0, math.tau)
                 cr.fill()
 
-        # Sun
-        t = min(1, p / 0.94)
-        x, y = w * (0.80 - 0.16 * t), h * (0.40 + 0.56 * t ** 1.35)
-        glow = cairo.RadialGradient(x, y, 12, x, y, 130)
-        glow.add_color_stop_rgba(0, *sun, 0.62 * (1 - night))
-        glow.add_color_stop_rgba(0.4, *sun, 0.20 * (1 - night))
-        glow.add_color_stop_rgba(1, *sun, 0)
-        cr.set_source(glow)
-        cr.paint()
-        cr.set_source_rgb(*sun)
-        cr.arc(x, y, 25, 0, math.tau)
-        cr.fill()
-
-        # Crescent
-        if night > 0:
-            mx, my = w * 0.76, h * (0.62 - 0.24 * night)
+        if up:
+            light = min(1, (hour - SUNRISE) * 1.2 + .15, (SUNSET - hour) * 1.2 + .15)
+            glow = cairo.RadialGradient(x, y, 12, x, y, 130)
+            glow.add_color_stop_rgba(0, *sun, 0.62 * light)
+            glow.add_color_stop_rgba(0.4, *sun, 0.20 * light)
+            glow.add_color_stop_rgba(1, *sun, 0)
+            cr.set_source(glow)
+            cr.paint()
+            cr.set_source_rgb(*sun)
+            cr.arc(x, y, 25, 0, math.tau)
+            cr.fill()
+        else:
             cr.push_group()
             cr.set_source_rgb(1, 0.96, 0.86)
-            cr.arc(mx, my, 21, 0, math.tau)
+            cr.arc(x, y, 21, 0, math.tau)
             cr.fill()
             cr.set_operator(cairo.OPERATOR_DEST_OUT)
-            cr.arc(mx - 10, my - 5, 18.5, 0, math.tau)
+            cr.arc(x - 10, y - 5, 18.5, 0, math.tau)
             cr.fill()
             cr.pop_group_to_source()
-            cr.paint_with_alpha(night)
+            cr.paint()
 
-        self.fill_ridge(cr, w, h, (h * 0.76, 17, 0.0125, 0.6), far)
+        self.fill_ridge(cr, w, h, self.far(h), far)
         self.fill_ridge(cr, w, h, (h * 0.85, 12, 0.0170, 2.6), near)
 
         # The front hill has the colour of the list, so the scene melts into it.
@@ -393,7 +426,7 @@ class Sky(Gtk.Widget):
         for tx, s in ((w - 158, 1.0), (w - 143, 0.68), (w - 60, 0.82), (34, 0.9), (52, 1.2), (72, 0.7)):
             self.tree(cr, tx, self.ridge(tx, *front) + 3, s, ink)
         hx = w - 112
-        self.house(cr, hx, self.ridge(hx, *front) + 4, ink, smooth(0.86, 1.0, p))
+        self.house(cr, hx, self.ridge(hx, *front) + 4, ink, night)
         cr.restore()
         self.fill_ridge(cr, w, h, front, self.ground)
 
@@ -993,7 +1026,6 @@ class Window(Adw.ApplicationWindow):
         self.last_day = date.today()
 
         # Scenery and title
-        self.sky = Sky()
         bar = Adw.HeaderBar(show_title=False, valign=Gtk.Align.START)
         bar.add_css_class("skybar")
         menu = Gio.Menu()
@@ -1026,6 +1058,7 @@ class Window(Adw.ApplicationWindow):
         head.append(self.day_lbl)
         head.append(self.clock_lbl)
         head.append(self.status_lbl)
+        self.sky = Sky((self.day_lbl, self.clock_lbl, self.status_lbl))
         top = Gtk.Overlay(child=self.sky)
         hc = Adw.Clamp(child=head, maximum_size=680, tightening_threshold=680, valign=Gtk.Align.START,
                        can_target=False)
@@ -1208,7 +1241,7 @@ class Window(Adw.ApplicationWindow):
         if gl.roll(s.goals, today):
             s.save()
         op, done = s.today_open(), s.today_done()
-        self.clock_lbl.set_label(f"{datetime.now():%H:%M}")
+        self.clock_lbl.set_label(f"{now():%H:%M}")
         self.day_lbl.set_label(i18n.day_month(today))
         g = i18n.weekday(today)
         if op:
@@ -1218,8 +1251,7 @@ class Window(Adw.ApplicationWindow):
         else:
             st = _("{day}, nothing planned", day=g)
         self.status_lbl.set_label(st)
-        total = len(op) + len(done)
-        self.sky.set_progress(len(done) / total if total else 0.0)
+        self.sky.queue_draw()
 
         opened = s.open()
         soon = [t for t in opened if t.day and t.day > today]
@@ -1324,9 +1356,7 @@ class Window(Adw.ApplicationWindow):
         t = row.task
         self.store.set_done(t, active)
         (row.add_css_class if active else row.remove_css_class)("finished")
-        # Move the sun at once, leave the row in place for a moment.
-        op, dn = len(self.store.today_open()), len(self.store.today_done())
-        self.sky.set_progress(dn / (op + dn) if op + dn else 0.0)
+        # Leave the row in place for a moment.
         if self.pending:
             GLib.source_remove(self.pending)
         self.pending = GLib.timeout_add(520, self._settle)
@@ -1842,16 +1872,17 @@ class Window(Adw.ApplicationWindow):
             return False
         if WINDOWS and winapi.show_requested():
             self.present()
-        now = datetime.now()
-        self.clock_lbl.set_label(f"{now:%H:%M}")
+        at = datetime.now()
+        self.clock_lbl.set_label(f"{now():%H:%M}")
+        self.sky.follow_clock()
         self.tick_timers()
-        if now.date() != self.last_day:
-            self.last_day = now.date()
+        if at.date() != self.last_day:
+            self.last_day = at.date()
             self.refresh()
         hit = False
         for t in self.store.tasks:
-            if (not t.done and not t.notified and t.time and t.date == now.date().isoformat()
-                    and t.time <= f"{now:%H:%M}"):
+            if (not t.done and not t.notified and t.time and t.date == at.date().isoformat()
+                    and t.time <= f"{at:%H:%M}"):
                 self.notify(t.id, t.title, f"{_('Today')} {t.time}" + (f"\n{t.note}" if t.note else ""))
                 t.notified = hit = True
         if hit:
@@ -1884,7 +1915,7 @@ class Window(Adw.ApplicationWindow):
 
     def about(self, *_args):
         Adw.AboutDialog(application_name="Alaca", application_icon=APP_ID, version=VERSION,
-                        comments=_("The sun sets as you finish your tasks. When all are done, the light in the house comes on."),
+                        comments=_("The sky follows the time of day: the sun comes up at 7, and after sunset the moon and the light in the house take over."),
                         license_type=Gtk.License.MIT_X11).present(self)
 
 
