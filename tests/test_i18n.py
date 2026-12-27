@@ -62,6 +62,18 @@ for code, cases in CASES.items():
         if got != (title, want):
             bad += 1
             print("FAIL", code, repr(text), got)
+for code, text, title, want in (
+        ("en", "urgent call the bank", "call the bank", dict(urgent=True)), ("en", "pay rent !!", "pay rent", dict(urgent=True)),
+        ("en", "pay rent !", "pay rent", dict(important=True)), ("tr", "Acil faturayı öde", "faturayı öde", dict(urgent=True)),
+        ("tr", "acil yarın 9:00 doktor !", "doktor", dict(urgent=True, important=True, date=D(12, 27), time="09:00")),
+        ("tr", "aciliyet listesi", "aciliyet listesi", {}), ("de", "Dringend Arzt anrufen", "Arzt anrufen", dict(urgent=True)),
+        ("ru", "Срочно оплатить счёт", "оплатить счёт", dict(urgent=True))):
+    i18n.lang = code
+    if i18n.parse(text, SAT) != (title, want):
+        bad += 1
+        print("FAIL urgent", text, i18n.parse(text, SAT))
+i18n.lang = "ru"
+assert i18n.tasks_left("Суббота", 5, 2) == "Суббота, осталось 5 дел, 2 срочных"
 GOALS = {
     "en": [("Go running 3x every week", "Go running", dict(target=3, period="week", repeat=True)),
            ("gym 3 times a week", "gym", dict(target=3, period="week", repeat=True)), ("take a week off", "take a week off", {}),

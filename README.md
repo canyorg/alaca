@@ -9,6 +9,7 @@ A to-do list for Linux and Windows, under a sky that follows the time of day. Th
 ## At a glance
 
 - Type a task the way you would say it; date, time and tag are picked out for you
+- Urgent tasks always stand at the very top
 - Timers that count down next to the task and ring at the end
 - Goals for the week, the month and the year, linked to what you do today
 - Unfinished tasks come along to the next day, finished ones keep their time
@@ -20,14 +21,14 @@ A to-do list for Linux and Windows, under a sky that follows the time of day. Th
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.5-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.6-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.5_all.deb
-sudo apt install ./alaca_1.5_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.6_all.deb
+sudo apt install ./alaca_1.6_all.deb
 ```
 
 Ubuntu 22.04 is not supported, its system libraries are too old.
@@ -50,7 +51,15 @@ Friday 18:30 dinner with Emma #friends !
 
 While you type, Alaca shows what it understood above the box: the day, the time, the tag, and whether it is important. Click the × on anything that should stay text. Without a date the task goes to the tab you are in, so in **Tomorrow** it is added to tomorrow.
 
-### 2. Work through the day
+### 2. When it is urgent
+
+Press the lightning bolt next to **+** while typing, write `!!` or the word `urgent`, or press Ctrl+U. For a task you already have, move the mouse over it and click the bolt.
+
+Urgent tasks stand at the very top under **Urgent**, before everything else, and come along the next day until they are done. **Important** is a step below that: the red `!` puts a task ahead of the others of its day.
+
+![Adding an urgent task, urgent tasks at the top](docs/en/urgent.png)
+
+### 3. Work through the day
 
 - **Finish:** click the circle. Click it again to take it back.
 - **Important:** move the mouse over the task and click the `!` on the right.
@@ -59,17 +68,17 @@ While you type, Alaca shows what it understood above the box: the day, the time,
 
 ![Context menu, timer, typing a task](docs/en/features.png)
 
-### 3. Give a task a timer
+### 4. Give a task a timer
 
 Right-click it, choose **Set a timer** and pick 10 to 60 minutes. Under **Other…** you can type any number of minutes, or the time it should end, like `17:30`. Click the countdown to pause it. You get a notice 10 and 5 minutes before the end, then the bell rings.
 
-### 4. When the day is over
+### 5. When the day is over
 
 At midnight the tasks for tomorrow become today's. Whatever you did not finish comes along at the top, under **Left over**. What you finished is kept in **Done**, day by day, with the time.
 
 ![Left over from yesterday, finished tasks with their time](docs/en/days.png)
 
-### 5. Set goals
+### 6. Set goals
 
 Open **Goals**, choose **Week**, **Month** or **Year** and type:
 
@@ -87,7 +96,7 @@ Turn on **Next** to plan ahead. A goal with `every week` starts again by itself 
 
 ![Goals, typing a goal, planning a step for today](docs/en/goals.png)
 
-### 6. Keep it in sight
+### 7. Keep it in sight
 
 In the menu at the top right: **Always on top**, **Pin to all workspaces** (Linux only) and **Language**.
 
@@ -99,6 +108,7 @@ In the menu at the top right: **Always on top**, **Pin to all workspaces** (Linu
 | Time | `15:30`, `at 9`, `3pm` |
 | Repeat | `every day`, `every week`, `every month`, `every monday` |
 | Tag | `#school` |
+| Urgent | `!!`, `urgent` |
 | Important | `!` |
 | In Goals | `3x`, `12 books`, `this month`, `every week`, `next year` |
 
@@ -110,6 +120,7 @@ Alaca understands the language it is set to.
 | --- | --- |
 | Ctrl+N | New task |
 | Ctrl+F | Search |
+| Ctrl+U | Mark as urgent |
 | Alt+1–6 | Switch view |
 | Shift+F10 | Menu of selected task |
 | Delete | Delete selected task |

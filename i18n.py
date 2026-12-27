@@ -93,6 +93,10 @@ T = {
     "Important": ("Önemli", "Wichtig", "Важно"),
     "Mark as important": ("Önemli yap", "Als wichtig markieren", "Отметить как важное"),
     "Not important": ("Önemi kaldır", "Nicht mehr wichtig", "Снять отметку «важно»"),
+    "Urgent": ("Acil", "Dringend", "Срочно"),
+    "Mark as urgent": ("Acil yap", "Als dringend markieren", "Отметить как срочное"),
+    "Not urgent": ("Acil değil", "Nicht mehr dringend", "Снять отметку «срочно»"),
+    "!! or urgent": ("!! ya da acil", "!! oder dringend", "!! или срочно"),
     "Move to tomorrow": ("Yarına ertele", "Auf morgen verschieben", "Перенести на завтра"),
     "Move by one day": ("Bir gün ertele", "Um einen Tag verschieben", "Перенести на день"),
     "Set a timer": ("Süre ver", "Timer stellen", "Поставить таймер"),
@@ -224,7 +228,10 @@ def ru_form(n, one, few, many):
     return few if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else many
 
 
-def tasks_left(day, n):
+def tasks_left(day, n, urgent=0):
+    if urgent:
+        more = {"en": "urgent", "tr": "acil", "de": "dringend", "ru": ru_form(urgent, "срочное", "срочных", "срочных")}[lang]
+        return f"{tasks_left(day, n)}, {urgent} {more}"
     return {"en": f"{day}, {n} task{'s' * (n != 1)} left", "tr": f"{day}, {n} iş kaldı",
             "de": f"{day}, noch {n} Aufgabe{'n' * (n != 1)}",
             "ru": f"{day}, осталось {n} {ru_form(n, 'дело', 'дела', 'дел')}"}[lang]
@@ -365,7 +372,7 @@ R = {
         time=[r"(?:at )?(?P<h>\d{1,2})(?::(?P<n>\d{2}))? ?(?P<ap>[ap])\.?m\b\.?",
               r"(?:at )?(?P<h>\d{1,2}):(?P<n>\d{2})", r"at (?P<h>\d{1,2})"],
         every_day=r"every (?P<d>{D})", daily=r"every ?day|daily", weekly=r"every week|weekly",
-        monthly=r"every month|monthly"),
+        monthly=r"every month|monthly", urgent=r"urgent|asap"),
     "tr": dict(
         today=r"bugun", tomorrow=r"yarin", after=r"obur gun",
         in_n=[r"(?P<n>\d{1,3}) (?P<u>gun|hafta) sonra"],
@@ -374,7 +381,8 @@ R = {
         md=[r"(?P<g>\d{1,2}) (?P<m>{M})(?: (?P<y>\d{4}))?"],
         time=[r"saat (?P<h>\d{1,2})(?:[:.](?P<n>\d{2}))?(?:'?(?:de|da|te|ta))?",
               r"(?P<h>\d{1,2}):(?P<n>\d{2})(?:'?(?:de|da|te|ta))?"],
-        every_day=r"her (?P<d>{D})", daily=r"her gun", weekly=r"her hafta", monthly=r"her ay"),
+        every_day=r"her (?P<d>{D})", daily=r"her gun", weekly=r"her hafta", monthly=r"her ay",
+        urgent=r"acil(?:en)?"),
     "de": dict(
         today=r"heute", tomorrow=r"morgen", after=r"ubermorgen",
         in_n=[r"in (?P<n>\d{1,3}) (?P<u>tag|woche)(?:en|n)?"],
@@ -384,7 +392,7 @@ R = {
         time=[r"(?:um )?(?P<h>\d{1,2})(?:[:.](?P<n>\d{2}))? uhr", r"(?:um )?(?P<h>\d{1,2}):(?P<n>\d{2})",
               r"um (?P<h>\d{1,2})"],
         every_day=r"jeden (?P<d>{D})", daily=r"jeden tag|taglich", weekly=r"jede woche|wochentlich",
-        monthly=r"jeden monat|monatlich"),
+        monthly=r"jeden monat|monatlich", urgent=r"dringend|eilig"),
     "ru": dict(
         today=r"сегодня", tomorrow=r"завтра", after=r"послезавтра",
         in_n=[r"через (?:(?P<n>\d{1,3}) )?(?P<u>день|дня|дней|недел[юиь])"],
@@ -393,7 +401,8 @@ R = {
         md=[r"(?P<g>\d{1,2}) (?P<m>{M})(?: (?P<y>\d{4}))?"],
         time=[r"(?:в )?(?P<h>\d{1,2}):(?P<n>\d{2})", r"в (?P<h>\d{1,2}) час(?:а|ов)?", r"в (?P<h>\d{1,2})"],
         every_day=r"кажд(?:ый|ую|ое) (?P<d>{D})", daily=r"каждый день|ежедневно",
-        weekly=r"каждую неделю|еженедельно", monthly=r"каждый месяц|ежемесячно"),
+        weekly=r"каждую неделю|еженедельно", monthly=r"каждый месяц|ежемесячно",
+        urgent=r"срочно"),
 }
 
 
@@ -451,11 +460,12 @@ def parse(text, today=None, ignore=()):
         if m:
             out["tag"] = m[1]
             buf = buf[:m.start()] + " " + buf[m.end():]
-    if "important" not in ignore:
-        m = re.search(r"(?<!\S)!+(?!\S)", buf)
+    for kind, pattern in (("urgent", r"(?<!\S)!{2,}(?!\S)"), ("important", r"(?<!\S)!(?!\S)")):
+        m = None if kind in ignore else re.search(pattern, buf)
         if m:
-            out["important"] = True
+            out[kind] = True
             buf = buf[:m.start()] + " " + buf[m.end():]
+    take("urgent", r["urgent"], lambda m: True)
     for p in r["time"]:
         take("time", p, clock)
 

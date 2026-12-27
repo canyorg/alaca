@@ -9,6 +9,7 @@ Eine Aufgabenliste für Linux und Windows, unter einem Himmel, der der Uhr folgt
 ## Auf einen Blick
 
 - Aufgaben eintippen, wie man sie sagt; Datum, Uhrzeit und Tag werden erkannt
+- Dringendes steht immer ganz oben
 - Timer, die neben der Aufgabe herunterzählen und am Ende klingeln
 - Ziele für Woche, Monat und Jahr, verknüpft mit dem, was heute ansteht
 - Unerledigtes kommt mit in den nächsten Tag, Erledigtes behält seine Uhrzeit
@@ -20,14 +21,14 @@ Eine Aufgabenliste für Linux und Windows, unter einem Himmel, der der Uhr folgt
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.5-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.6-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.5_all.deb
-sudo apt install ./alaca_1.5_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.6_all.deb
+sudo apt install ./alaca_1.6_all.deb
 ```
 
 Ubuntu 22.04 wird nicht unterstützt, die Systembibliotheken sind zu alt.
@@ -50,7 +51,15 @@ Freitag 18:30 Essen mit Jonas #freunde !
 
 Beim Tippen zeigt Alaca über dem Feld, was erkannt wurde: Tag, Uhrzeit, Schlagwort und ob es wichtig ist. Was Text bleiben soll, entfernst du mit dem ×. Ohne Datum landet die Aufgabe dort, wo du gerade bist, unter **Morgen** also bei morgen.
 
-### 2. Durch den Tag
+### 2. Wenn es dringend ist
+
+Beim Eintippen auf den Blitz neben dem **+** drücken, `!!` oder das Wort `dringend` schreiben oder Strg+U benutzen. Bei einer vorhandenen Aufgabe mit der Maus darüberfahren und auf den Blitz klicken.
+
+Dringendes steht unter **Dringend** ganz oben, vor allem anderen, und kommt mit in den nächsten Tag, bis es erledigt ist. **Wichtig** ist eine Stufe darunter: Das rote `!` stellt eine Aufgabe vor die anderen desselben Tages.
+
+![Eine dringende Aufgabe hinzufügen, Dringendes ganz oben](docs/de/urgent.png)
+
+### 3. Durch den Tag
 
 - **Erledigen:** auf den Kreis klicken. Ein zweiter Klick nimmt es zurück.
 - **Wichtig:** mit der Maus über die Aufgabe fahren und rechts auf das `!` klicken.
@@ -59,17 +68,17 @@ Beim Tippen zeigt Alaca über dem Feld, was erkannt wurde: Tag, Uhrzeit, Schlagw
 
 ![Kontextmenü, Timer, Aufgabe eintippen](docs/de/features.png)
 
-### 3. Einen Timer stellen
+### 4. Einen Timer stellen
 
 Rechtsklick auf die Aufgabe, **Timer stellen** und 10 bis 60 Minuten wählen. Unter **Andere Dauer…** gibst du beliebige Minuten oder ein Ende wie `17:30` ein. Ein Klick auf den Countdown hält ihn an. 10 und 5 Minuten vorher kommt ein Hinweis, am Ende klingelt es.
 
-### 4. Wenn der Tag vorbei ist
+### 5. Wenn der Tag vorbei ist
 
 Um Mitternacht werden die Aufgaben von morgen zu denen von heute. Was du nicht geschafft hast, kommt ganz oben unter **Noch offen** mit. Erledigtes steht unter **Erledigt**, nach Tagen sortiert und mit Uhrzeit.
 
 ![Offenes von gestern, Erledigtes mit Uhrzeit](docs/de/days.png)
 
-### 5. Ziele setzen
+### 6. Ziele setzen
 
 **Ziele** öffnen, **Woche**, **Monat** oder **Jahr** wählen und eintippen:
 
@@ -87,7 +96,7 @@ Mit **Nächste** planst du voraus. Ein Ziel mit `jede Woche` beginnt von selbst 
 
 ![Ziele, ein Ziel eintippen, einen Schritt für heute planen](docs/de/goals.png)
 
-### 6. Im Blick behalten
+### 7. Im Blick behalten
 
 Im Menü oben rechts: **Immer im Vordergrund**, **Auf allen Arbeitsflächen anheften** (nur Linux) und **Sprache**.
 
@@ -99,6 +108,7 @@ Im Menü oben rechts: **Immer im Vordergrund**, **Auf allen Arbeitsflächen anhe
 | Uhrzeit | `15:30`, `um 9`, `9 Uhr` |
 | Wiederholung | `jeden Tag`, `jede Woche`, `jeden Monat`, `jeden Montag` |
 | Tag | `#uni` |
+| Dringend | `!!`, `dringend` |
 | Wichtig | `!` |
 | Bei Zielen | `3x`, `12 Bücher`, `diesen Monat`, `jede Woche`, `nächstes Jahr` |
 
@@ -110,6 +120,7 @@ Alaca versteht die Sprache, die eingestellt ist.
 | --- | --- |
 | Strg+N | Neue Aufgabe |
 | Strg+F | Suchen |
+| Strg+U | Als dringend markieren |
 | Alt+1–6 | Ansicht wechseln |
 | Umschalt+F10 | Menü der gewählten Aufgabe |
 | Entf | Gewählte Aufgabe löschen |

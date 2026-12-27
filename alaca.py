@@ -65,7 +65,7 @@ if WINDOWS:
     import winapi
 
 APP_ID = "io.github.canyorg.Alaca"
-VERSION = "1.5"
+VERSION = "1.6"
 
 REPEATS = {"": "Never", "daily": "Every day", "weekly": "Every week", "monthly": "Every month"}
 
@@ -87,6 +87,7 @@ class Task:
     time: str = ""        # HH:MM
     tag: str = ""
     important: bool = False
+    urgent: bool = False    # always at the very top
     repeat: str = ""
     done_at: str = ""     # ISO date-time
     created: str = ""
@@ -232,15 +233,16 @@ class Store:
 
     @staticmethod
     def key(t):
-        return (t.date or "9999", not t.important, t.time or "99:99", t.created)
+        return (t.date or "9999", not t.urgent, not t.important, t.time or "99:99", t.created)
 
     def open(self):
         return sorted((t for t in self.tasks if not t.done), key=self.key)
 
     def today_open(self):
         iso = date.today().isoformat()
-        return sorted((t for t in self.tasks if not t.done and t.date and t.date <= iso),
-                      key=lambda t: (t.date == iso, *self.key(t)))
+        return sorted((t for t in self.tasks if not t.done and
+                       (t.date <= iso if t.date else t.urgent)),
+                      key=lambda t: (not t.urgent, t.date == iso, *self.key(t)))
 
     def today_done(self):
         td = date.today()
@@ -530,6 +532,17 @@ button.bang { background: none; box-shadow: none; padding: 0; min-width: 34px; m
 row:hover button.bang, button.bang:focus-visible { opacity: .55; }
 button.bang.on, row:hover button.bang.on { color: $red; opacity: 1; }
 button.bang:hover { background: alpha($red, .13); color: $red; opacity: 1; }
+button.urgent { background: none; box-shadow: none; padding: 0; min-width: 34px; min-height: 34px; border-radius: 99px;
+    color: $soft; opacity: 0; transition: opacity 140ms; }
+row:hover button.urgent, button.urgent:focus-visible { opacity: .55; }
+button.urgent:hover { background: alpha($red, .13); color: $red; opacity: 1; }
+button.urgent.on, row:hover button.urgent.on { background: $red; color: $ground; opacity: 1; border-radius: 9px;
+    padding: 2px 10px; min-height: 26px; font-size: 13.5px; font-weight: 700; }
+.composer button.hurry { background: none; box-shadow: none; color: $soft; border-radius: 11px; min-width: 40px; min-height: 40px; padding: 0; }
+.composer button.hurry:hover { background: alpha($red, .13); color: $red; }
+.composer button.hurry:checked { background: $red; color: $field; }
+.chip.hot { background: $red; color: $ground; }
+.group.hot { color: $red; }
 button.countdown { background: $chip; color: $chipink; box-shadow: none; border-radius: 9px; padding: 3px 9px;
     min-height: 24px; font-size: 14.5px; font-weight: 700; font-feature-settings: "tnum"; }
 button.countdown:hover { background: mix($chip, $fill, .35); }
@@ -685,7 +698,7 @@ class TaskRow(Gtk.ListBoxRow):
         box = Gtk.Box(margin_start=2, margin_end=8)
         self.check = Gtk.CheckButton(active=t.done, valign=Gtk.Align.START)
         self.check.add_css_class("sun")
-        if t.important:
+        if t.important or t.urgent:
             self.check.add_css_class("important")
         self.check.update_property([Gtk.AccessibleProperty.LABEL], [t.title])
         self.check.connect("toggled", lambda c: win.on_toggle(self, c.get_active()))
@@ -702,7 +715,7 @@ class TaskRow(Gtk.ListBoxRow):
         parts = []
         if t.date and (show_date or late) and not t.done:
             day = when(t.day, today)
-            parts.append(_("Left over: {when}", when=day) if late and show_date else day)
+            parts.append(_("Left over: {when}", when=day) if late and (show_date or t.urgent) else day)
         if t.time and not t.done:
             parts.append(t.time)
         if parts:
@@ -736,6 +749,15 @@ class TaskRow(Gtk.ListBoxRow):
             box.append(self.countdown)
             self.update_countdown()
         if not t.done:
+            hurry = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text=_("Not urgent") if t.urgent else _("Mark as urgent"))
+            hurry.add_css_class("urgent")
+            if t.urgent:
+                hurry.add_css_class("on")
+                hurry.set_label(_("Urgent"))
+            else:
+                hurry.set_icon_name("alaca-urgent-symbolic")
+            hurry.connect("clicked", lambda *_a: win.toggle_urgent(t))
+            box.append(hurry)
             bang = Gtk.Button(label="!", valign=Gtk.Align.CENTER,
                               tooltip_text=_("Not important") if t.important else _("Mark as important"))
             bang.add_css_class("bang")
@@ -990,7 +1012,8 @@ class EditDialog(Adw.Dialog):
         self.rep_row = Adw.ComboRow(title=_("Repeat"), model=Gtk.StringList.new([_(x) for x in REPEATS.values()]))
         self.rep_row.set_selected(list(REPEATS).index(t.repeat) if t.repeat in REPEATS else 0)
         self.imp_row = Adw.SwitchRow(title=_("Important"), active=t.important)
-        for r in (self.date_row, self.time_row, self.rep_row, self.imp_row):
+        self.urg_row = Adw.SwitchRow(title=_("Urgent"), active=t.urgent)
+        for r in (self.date_row, self.time_row, self.rep_row, self.urg_row, self.imp_row):
             g2.add(r)
         page.add(g2)
 
@@ -1055,7 +1078,7 @@ class EditDialog(Adw.Dialog):
         buf = self.note.get_buffer()
         t.title, t.date, t.time, t.repeat = title, iso, time, rep
         t.tag = re.sub(r"\s+", "-", self.tag_row.get_text().strip().lstrip("#"))
-        t.important = self.imp_row.get_active()
+        t.important, t.urgent = self.imp_row.get_active(), self.urg_row.get_active()
         t.note = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False).strip()
         self.win.store.save()
         self.close()
@@ -1179,6 +1202,12 @@ class Window(Adw.ApplicationWindow):
         comp = Gtk.Box(spacing=8)
         comp.add_css_class("composer")
         comp.append(self.entry)
+        self.hurry = Gtk.ToggleButton(icon_name="alaca-urgent-symbolic", valign=Gtk.Align.CENTER,
+                                      tooltip_text=_("Mark as urgent") + " (Ctrl+U)")
+        self.hurry.add_css_class("hurry")
+        self.hurry.connect("toggled", self.on_typing)
+        self.hurry.connect("clicked", lambda *_a: self.entry.grab_focus_without_selecting())
+        comp.append(self.hurry)
         comp.append(self.add_btn)
         self.chips = Gtk.Box(spacing=6, margin_bottom=8)
         strip = Gtk.ScrolledWindow(child=self.chips, hscrollbar_policy=Gtk.PolicyType.EXTERNAL,
@@ -1220,6 +1249,7 @@ class Window(Adw.ApplicationWindow):
 
         for name, fn in (("clear-done", self.clear_done), ("about", self.about),
                          ("shortcuts", self.shortcuts), ("undo", self.undo),
+                         ("hurry", lambda *_a: self.hurry.set_active(not self.hurry.get_active())),
                          ("new", lambda *_: self.entry.grab_focus()),
                          ("find", lambda *_: self.search_btn.set_active(not self.search_btn.get_active()))):
             a = Gio.SimpleAction.new(name, None)
@@ -1230,7 +1260,7 @@ class Window(Adw.ApplicationWindow):
             a.connect("activate", lambda *_a, k=key: self.tabs[k][0].set_active(True))
             self.add_action(a)
 
-        for name, fn in (("t-important", self.toggle_important), ("t-postpone", self.postpone),
+        for name, fn in (("t-important", self.toggle_important), ("t-urgent", self.toggle_urgent), ("t-postpone", self.postpone),
                          ("t-pause", self.toggle_timer), ("t-more", self.more_time),
                          ("t-clear", self.clear_timer), ("t-custom", self.custom_timer),
                          ("t-edit", lambda t: EditDialog(self, t).present(self)), ("t-delete", self.delete)):
@@ -1281,6 +1311,7 @@ class Window(Adw.ApplicationWindow):
             self.step_of = ""
         goals = key == "goals"
         self.period_rev.set_reveal_child(goals)
+        self.hurry.set_visible(not goals)
         self.entry.set_placeholder_text(_("Go running 3x every week") if goals else _("Tomorrow 15:30 dentist #health"))
         self.entry.update_property([Gtk.AccessibleProperty.LABEL], [_("New goal") if goals else _("New task")])
         self.refresh()
@@ -1296,7 +1327,7 @@ class Window(Adw.ApplicationWindow):
         self.day_lbl.set_label(i18n.day_month(today))
         g = i18n.weekday(today)
         if op:
-            st = i18n.tasks_left(g, len(op))
+            st = i18n.tasks_left(g, len(op), sum(t.urgent for t in op))
         elif done:
             st = _("{day}, all done for today", day=g)
         else:
@@ -1321,8 +1352,10 @@ class Window(Adw.ApplicationWindow):
                       (_("Goals"), [g for g in s.goals if q in fold(f"{g.title} {g.note}")], True, True)]
         elif self.view == "today":
             iso = today.isoformat()
-            old, new = [t for t in op if t.date < iso], [t for t in op if t.date == iso]
-            groups = [(_("Left over"), old, False, True), (_("Today") if old else "", new, False, True),
+            hot = [t for t in op if t.urgent]
+            old, new = ([t for t in op if not t.urgent and (t.date < iso) == late] for late in (True, False))
+            groups = [(_("Urgent"), hot, False, True), (_("Left over"), old, False, True),
+                      (_("Today") if hot or old else "", new, False, True),
                       (_("Finished today"), done, False, True)]
         elif self.view == "tomorrow":
             groups = [("", tmr, False, True)]
@@ -1331,10 +1364,12 @@ class Window(Adw.ApplicationWindow):
                 dd = date.fromisoformat(d)
                 groups.append((when_long(dd, today), [t for t in soon if t.date == d], False, True))
         elif self.view == "all":
-            tags = sorted({t.tag for t in opened if t.tag}, key=fold)
-            rest = [t for t in opened if not t.tag]
-            groups = [(f"#{tag}", [t for t in opened if t.tag == tag], True, False) for tag in tags]
-            groups.append((_("No tag") if tags else "", rest, True, True))
+            hot, calm = [t for t in opened if t.urgent], [t for t in opened if not t.urgent]
+            tags = sorted({t.tag for t in calm if t.tag}, key=fold)
+            rest = [t for t in calm if not t.tag]
+            groups = [(_("Urgent"), hot, True, True)]
+            groups += [(f"#{tag}", [t for t in calm if t.tag == tag], True, False) for tag in tags]
+            groups.append((_("No tag") if tags or hot else "", rest, True, True))
         elif self.view == "done":
             al = sorted([t for t in s.tasks if t.done] + [g for g in s.goals if g.done and g.done_at], key=lambda t: t.done_at, reverse=True)
             for d in dict.fromkeys(t.done_day for t in al):
@@ -1352,7 +1387,7 @@ class Window(Adw.ApplicationWindow):
                 continue
             if name:
                 r = Gtk.ListBoxRow(activatable=False, selectable=False, focusable=False)
-                r.set_child(label(name, "group", margin_start=12, margin_top=18 if shown else 10,
+                r.set_child(label(name, "group", *(["hot"] if name == _("Urgent") else []), margin_start=12, margin_top=18 if shown else 10,
                                   margin_bottom=4))
                 self.list.append(r)
             for t in items:
@@ -1457,6 +1492,8 @@ class Window(Adw.ApplicationWindow):
             items.append(("tag", f"#{f['tag']}"))
         if "important" in f:
             items.append(("important", _("Important")))
+        if not goals and ("urgent" in f or self.hurry.get_active()):
+            items.insert(0, ("urgent", _("Urgent")))
         for kind, txt in items:
             b = Gtk.Button(tooltip_text=_("Leave this as text"))
             box = Gtk.Box(spacing=5)
@@ -1464,6 +1501,8 @@ class Window(Adw.ApplicationWindow):
             box.append(Gtk.Image(icon_name="window-close-symbolic", pixel_size=12))
             b.set_child(box)
             b.add_css_class("chip")
+            if kind == "urgent":
+                b.add_css_class("hot")
             b.connect("clicked", self.drop_chip, kind)
             self.chips.append(b)
         self.chip_rev.set_reveal_child(bool(items))
@@ -1474,6 +1513,8 @@ class Window(Adw.ApplicationWindow):
             self.step_of = ""
         else:
             self.ignore.add(kind)
+        if kind == "urgent":
+            self.hurry.set_active(False)
         self.on_typing()
         self.entry.grab_focus_without_selecting()
 
@@ -1505,7 +1546,9 @@ class Window(Adw.ApplicationWindow):
             return
         d = f.get("date") or self.defaults()
         t = Task(title, date=d.isoformat() if d else "", time=f.get("time", ""), tag=f.get("tag", ""),
-                 important=f.get("important", False), repeat=f.get("repeat", ""), goal=self.step_of)
+                 important=f.get("important", False), repeat=f.get("repeat", ""), goal=self.step_of,
+                 urgent=f.get("urgent", False) or self.hurry.get_active())
+        self.hurry.set_active(False)
         self.step_of = ""
         # No instant reminder for a time that has already passed.
         t.notified = bool(t.time) and f"{t.date}T{t.time}" <= f"{datetime.now():%Y-%m-%dT%H:%M}"
@@ -1656,6 +1699,7 @@ class Window(Adw.ApplicationWindow):
         menu = Gio.Menu()
         if not t.done:
             a = Gio.Menu()
+            a.append_item(item(_("Not urgent") if t.urgent else _("Mark as urgent"), "t-urgent"))
             a.append_item(item(_("Not important") if t.important else _("Mark as important"), "t-important"))
             later = t.day and t.day > date.today()
             a.append_item(item(_("Move by one day") if later else _("Move to tomorrow"), "t-postpone"))
@@ -1700,6 +1744,13 @@ class Window(Adw.ApplicationWindow):
         t.important = not t.important
         self.store.save()
         self.refresh()
+
+    def toggle_urgent(self, t):
+        t.urgent = not t.urgent
+        self.store.save()
+        self.refresh()
+        if t.urgent:
+            self.scroll.get_vadjustment().set_value(0)
 
     def postpone(self, t):
         old = (t.date, t.notified)
@@ -1946,7 +1997,7 @@ class Window(Adw.ApplicationWindow):
     def shortcuts(self, *_args):
         page = Adw.PreferencesPage()
         g = Adw.PreferencesGroup()
-        for name, keys in ((_("New task"), "Ctrl N"), (_("Search"), "Ctrl F"), (_("Undo delete or move"), "Ctrl Shift Z"),
+        for name, keys in ((_("New task"), "Ctrl N"), (_("Mark as urgent"), "Ctrl U"), (_("Search"), "Ctrl F"), (_("Undo delete or move"), "Ctrl Shift Z"),
                            (_("Switch view"), "Alt 1–6"), (_("Menu of selected task"), "Shift F10"),
                            (_("Delete selected task"), "Delete"), (_("Quit"), "Ctrl Q")):
             r = Adw.ActionRow(title=name)
@@ -1956,7 +2007,7 @@ class Window(Adw.ApplicationWindow):
         h = Adw.PreferencesGroup(title=_("While typing"))
         for ex, mean in ((_("tomorrow, friday, next tuesday, 3 january, in 5 days"), _("Date")),
                          (_("15:30, at 9, 3pm"), _("Time")), (_("every day, every week, every month, every monday"), _("Repeat")),
-                         (_("#school"), _("Tag")), ("!", _("Important"))):
+                         (_("#school"), _("Tag")), ("!", _("Important")), (_("!! or urgent"), _("Urgent"))):
             h.add(Adw.ActionRow(title=mean, subtitle=ex))
         page.add(h)
         k = Adw.PreferencesGroup(title=_("Goals"))
@@ -2002,7 +2053,7 @@ class App(Adw.Application):
             a = Gio.SimpleAction.new(f"alarm-{resp}", GLib.VariantType("s"))
             a.connect("activate", lambda _a, v, x=resp: self.win and self.win.answer(v.get_string(), x))
             self.add_action(a)
-        for act, key in (("app.quit", "<Ctrl>q"), ("win.new", "<Ctrl>n"), ("win.find", "<Ctrl>f"),
+        for act, key in (("app.quit", "<Ctrl>q"), ("win.new", "<Ctrl>n"), ("win.hurry", "<Ctrl>u"), ("win.find", "<Ctrl>f"),
                          ("win.undo", "<Ctrl><Shift>z"), *((f"win.view{i}", f"<Alt>{i}") for i in range(1, 7))):
             self.set_accels_for_action(act, [key])
 

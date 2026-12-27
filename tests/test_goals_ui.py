@@ -43,6 +43,24 @@ def check():
     assert spanish.place(date.today()) == "next" and len(list(rows(u.GoalRow))) == 3
     assert w.tabs["goals"][1].get_label() == "2"
 
+    w.tabs["today"][0].set_active(True)     # urgent: by button, by word, by click; always first
+    type_("Calm")
+    w.hurry.set_active(True)
+    type_("By button")
+    assert s.tasks[-1].urgent and not w.hurry.get_active()
+    type_("By word !!")
+    calm, button, word = s.tasks
+    assert word.urgent and word.title == "By word" and s.today_open()[2] is calm
+    w.toggle_urgent(calm)
+    w.toggle_urgent(button)
+    assert s.today_open()[-1] is button
+    word.date = ""
+    assert word in s.today_open()           # urgent without a date still shows up today
+    assert "urgent" in w.status_lbl.get_label()
+    s.tasks.clear()
+    w.tabs["goals"][0].set_active(True)
+    assert not w.hurry.get_visible()
+
     w.plan_step(run)
     assert w.view == "today" and w.entry.get_text() == "Go running"
     type_("Run in the park")

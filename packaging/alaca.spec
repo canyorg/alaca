@@ -1,5 +1,5 @@
 Name:           alaca
-Version:        1.5
+Version:        1.6
 Release:        1
 Summary:        To-do list under a sky that follows the time of day
 License:        MIT AND OFL-1.1
@@ -34,5 +34,6 @@ install -m644 %{srcdir}/fonts/OFL-*.txt %{buildroot}/usr/share/licenses/alaca/
 /usr/share/alaca
 /usr/share/applications/io.github.canyorg.Alaca.desktop
 /usr/share/icons/hicolor/scalable/apps/io.github.canyorg.Alaca.svg
+/usr/share/icons/hicolor/scalable/actions/alaca-urgent-symbolic.svg
 /usr/share/fonts/alaca
 %license /usr/share/licenses/alaca

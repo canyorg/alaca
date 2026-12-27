@@ -43,6 +43,10 @@ GOALS = {  # running, small weekly goal, monthly, yearly count, yearly, left ove
 }[LANG]
 
 
+URGENT = {"en": "Pay the electricity bill", "tr": "Elektrik faturasını öde", "de": "Stromrechnung bezahlen",
+          "ru": "Оплатить счёт за свет"}[LANG]
+
+
 def goals():
     run, small, month, books, learn, old, _typed = GOALS
     at = lambda p, n=0: u.gl.start_of(p, date.today(), n).isoformat()  # noqa: E731
@@ -73,6 +77,8 @@ def reset(done=0, dark=False, view="today", timers=True, at=(10, 20)):
     for t in list(s.tasks):
         w.end_alarm(t.id)
     s.tasks, s.goals = tasks(), goals()
+    if done < 3:
+        s.tasks.append(u.Task(URGENT, date=date.today().isoformat(), tag=TEXT[8][2], urgent=True))
     for t in s.tasks[:done]:
         t.done_at = datetime.now().isoformat(timespec="seconds")
     if timers and not done:
@@ -82,6 +88,7 @@ def reset(done=0, dark=False, view="today", timers=True, at=(10, 20)):
     Adw.StyleManager.get_default().set_color_scheme(
         Adw.ColorScheme.FORCE_DARK if dark else Adw.ColorScheme.FORCE_LIGHT)
     w.step_of = ""
+    w.hurry.set_active(False)
     w.entry.set_text("")
     w.tabs[view][0].set_active(True)
     w.refresh()
@@ -106,6 +113,13 @@ def menu():
 def alarm():
     reset()
     app.win.store.tasks[1].timer_end = time.time() + 0.2
+
+
+def hurry():
+    reset()
+    app.win.entry.set_text({"en": "Call the doctor", "tr": "Doktoru ara", "de": "Arzt anrufen", "ru": "Позвонить врачу"}[LANG])
+    app.win.hurry.set_active(True)
+    app.win.entry.set_position(-1)
 
 
 def typing():
@@ -162,7 +176,7 @@ def save(widget, name):
 
 
 STEPS = [("today", lambda: reset()), ("sunset", lambda: reset(3, at=(18, 5))), ("night", lambda: reset(4, True, at=(22, 10))),
-         ("menu", menu), ("alarm", alarm), ("typing", typing),
+         ("menu", menu), ("alarm", alarm), ("typing", typing), ("hurry", hurry),
          ("goals", lambda: reset(view="goals")), ("goals-dark", lambda: reset(view="goals", dark=True, at=(21, 0))),
          ("planning", planning), ("step", step), ("leftover", leftover), ("finished", finished)]
 

@@ -9,6 +9,7 @@ Linux ve Windows için, gökyüzü saate göre değişen bir yapılacaklar uygul
 ## Kısaca
 
 - İşi konuşur gibi yaz; tarih, saat ve etiketi kendisi ayırır
+- Acil işler her zaman en üstte durur
 - İşin yanında geriye sayan ve bitince çalan sayaç
 - Haftalık, aylık ve yıllık hedefler, bugün yaptıklarına bağlı
 - Yarım kalan işler ertesi güne seninle gelir, bitenlerin saati kayıtlı kalır
@@ -20,14 +21,14 @@ Linux ve Windows için, gökyüzü saate göre değişen bir yapılacaklar uygul
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.5-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.6-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.5_all.deb
-sudo apt install ./alaca_1.5_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.6_all.deb
+sudo apt install ./alaca_1.6_all.deb
 ```
 
 Ubuntu 22.04 desteklenmiyor, sistem kütüphaneleri çok eski.
@@ -50,7 +51,15 @@ Cuma 18:30 Elif’le yemek #arkadaşlar !
 
 Sen yazarken Alaca ne anladığını kutunun üstünde gösterir: gün, saat, etiket ve önemli olup olmadığı. Metin olarak kalmasını istediğinin × işaretine tıkla. Tarih yazmazsan iş bulunduğun sekmeye göre eklenir: **Yarın** sekmesindeysen yarına.
 
-### 2. Gün içinde
+### 2. Acil bir iş varsa
+
+Yazarken **+** düğmesinin yanındaki şimşeğe bas, `!!` ya da `acil` yaz veya Ctrl+U kullan. Listedeki bir iş için fareyi üstüne getirip şimşeğe tıkla.
+
+Acil işler **Acil** başlığıyla her şeyin üstünde durur ve bitene kadar ertesi güne de gelir. **Önemli** bunun bir adım altıdır: kırmızı `!` işi kendi gününün diğer işlerinin önüne alır.
+
+![Acil iş ekleme, en üstte duran acil işler](docs/tr/urgent.png)
+
+### 3. Gün içinde
 
 - **Bitir:** Daireye tıkla. Yanlışlıkla olduysa tekrar tıkla.
 - **Önemli yap:** Fareyi işin üstüne getir, sağdaki `!` işaretine tıkla.
@@ -59,17 +68,17 @@ Sen yazarken Alaca ne anladığını kutunun üstünde gösterir: gün, saat, et
 
 ![Sağ tık menüsü, sayaç, yazarak ekleme](docs/tr/features.png)
 
-### 3. İşe süre ver
+### 4. İşe süre ver
 
 İşe sağ tıkla, **Süre ver** de, 10 ile 60 dakika arasından seç. **Başka bir süre…** kısmına istediğin dakikayı ya da `17:30` gibi bir bitiş saati yazabilirsin. Sayaca tıklayınca duraklar. 10 ve 5 dakika kala bildirim gelir, süre dolunca zil çalar.
 
-### 4. Gün bitince
+### 5. Gün bitince
 
 Gece yarısı yarının işleri bugünün işleri olur. Bitiremediklerin en üstte **Yarım kalanlar** başlığıyla seninle gelir. Bitirdiklerin **Bitenler** sekmesinde, gün gün ve saatiyle durur.
 
 ![Dünden kalanlar, bitirme saatiyle bitenler](docs/tr/days.png)
 
-### 5. Hedef koy
+### 6. Hedef koy
 
 **Hedefler** sekmesini aç, **Hafta**, **Ay** ya da **Yıl** seç ve yaz:
 
@@ -87,7 +96,7 @@ Gelecek yıl B1 sınavı
 
 ![Hedefler, yazarak hedef ekleme, bugüne adım ekleme](docs/tr/goals.png)
 
-### 6. Göz önünde tut
+### 7. Göz önünde tut
 
 Sağ üstteki menüde: **Her zaman üstte**, **Sabitle (tüm çalışma alanlarında)** (yalnızca Linux) ve **Dil**.
 
@@ -99,6 +108,7 @@ Sağ üstteki menüde: **Her zaman üstte**, **Sabitle (tüm çalışma alanlar�
 | Saat | `15:30`, `saat 9` |
 | Tekrar | `her gün`, `her hafta`, `her ay`, `her pazartesi` |
 | Etiket | `#okul` |
+| Acil | `!!`, `acil` |
 | Önemli | `!` |
 | Hedeflerde | `3 kez`, `12 kitap`, `bu ay`, `her hafta`, `gelecek yıl` |
 
@@ -110,6 +120,7 @@ Alaca hangi dile ayarlıysa o dili anlar.
 | --- | --- |
 | Ctrl+N | Yeni iş |
 | Ctrl+F | Ara |
+| Ctrl+U | Acil yap |
 | Alt+1–6 | Görünüm değiştir |
 | Shift+F10 | Seçili işin menüsü |
 | Delete | Seçili işi sil |
