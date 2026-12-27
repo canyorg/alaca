@@ -10,6 +10,7 @@ Gökyüzü saate göre değişen bir yapılacaklar uygulaması. Güneş 7'de do�
 
 - **Yazman yeterli.** `Cuma 18:30 Elif’le yemek #arkadaşlar !` yazınca tarihi, saati, etiketi ve kırmızı ünlemi olan bir iş olur.
 - **Haftalık, aylık ve yıllık hedefler.** `Her hafta 3 kez koşu` üçe kadar sayar ve gelecek hafta yeniden başlar. Hedeften bugüne bir adım ekle, adımı bitirince hedef de ilerler. Yarım kalanı sonraki döneme taşıyabilirsin.
+- **Yeni gün kendiliğinden başlar.** Gece yarısı yarının işleri bugüne geçer, bitmeyenler *Yarım kalanlar* başlığıyla gelir, bitenler ise bitirdiğin saatle birlikte *Bitenler*'e gider.
 - **Sayaç.** İşe sağ tıkla, 10 dakika, 1 saat ya da `17:30` gibi bir bitiş saati ver. 10 ve 5 dakika kala haber verir, süre dolunca zil çalar.
 - Sağ tıkla **yarına ertele**, vazgeçersen geri al.
 - **Tekrar eden işler:** her gün, her hafta, her ay.
@@ -19,6 +20,8 @@ Gökyüzü saate göre değişen bir yapılacaklar uygulaması. Güneş 7'de do�
 
 ![Hedefler, yazarak hedef ekleme, bugüne adım ekleme](docs/tr/goals.png)
 
+![Dünden kalanlar, bitirme saatiyle bitenler](docs/tr/days.png)
+
 ![Sağ tık menüsü, sayaç, yazarak ekleme](docs/tr/features.png)
 
 ## Kurulum
@@ -26,14 +29,14 @@ Gökyüzü saate göre değişen bir yapılacaklar uygulaması. Güneş 7'de do�
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.4-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.5-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.4_all.deb
-sudo apt install ./alaca_1.4_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.5_all.deb
+sudo apt install ./alaca_1.5_all.deb
 ```
 
 Ubuntu 22.04 desteklenmiyor: libadwaita sürümü (1.1) çok eski, Alaca 1.5 istiyor.

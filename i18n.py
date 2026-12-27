@@ -37,6 +37,8 @@ T = {
     "Every year": ("Her yıl", "Jedes Jahr", "Каждый год"),
     "Never": ("Yok", "Nie", "Нет"),
     "Finished today": ("Bugün bitenler", "Heute erledigt", "Сделано сегодня"),
+    "Left over: {when}": ("Yarım kaldı: {when}", "Noch offen: {when}", "Не закончено: {when}"),
+    "Finished: {when}": ("Bitti: {when}", "Erledigt: {when}", "Сделано: {when}"),
     "No tag": ("Etiketsiz", "Ohne Tag", "Без тега"),
     # header
     "{day}, all done for today": ("{day}, bugünün işleri bitti", "{day}, für heute alles erledigt",
@@ -316,6 +318,16 @@ def when_long(d, today=None):
     if (d - today).days < 7:
         return s
     return f"{weekday(d)}, {s}" if lang in ("en", "de") else f"{s} {weekday(d).lower() if lang == 'ru' else weekday(d)}"
+
+
+def past_day(d, today=None):
+    """Heading for finished tasks: the day, always with its weekday."""
+    s = when(d, today)
+    if s == _("Today"):
+        return s
+    if s == _("Yesterday") or lang in ("en", "de"):
+        return f"{s}, {weekday(d)}" if s == _("Yesterday") else f"{weekday(d)}, {s}"
+    return f"{s} {weekday(d).lower() if lang == 'ru' else weekday(d)}"
 
 
 def add_month(d, n=1):

@@ -44,6 +44,7 @@ jobs:
           timeout -k 5 150 xvfb-run -a dbus-run-session python3 tests/test_store.py
           timeout -k 5 150 xvfb-run -a -s "-screen 0 1200x1000x24" dbus-run-session python3 tests/test_goals_ui.py
           timeout -k 5 150 xvfb-run -a dbus-run-session python3 tests/test_sky.py
+          timeout -k 5 150 xvfb-run -a -s "-screen 0 1200x1000x24" dbus-run-session python3 tests/test_midnight.py
           for l in en tr de ru; do timeout -k 5 150 xvfb-run -a -s "-screen 0 1200x1000x24" dbus-run-session python3 tools/screenshots.py $l ../shots/$l; done
           code=0; timeout 8 xvfb-run -a dbus-run-session alaca || code=$?
           test $code -eq 124
@@ -78,6 +79,7 @@ jobs:
           python tests/test_store.py
           python tests/test_goals_ui.py
           python tests/test_sky.py
+          python tests/test_midnight.py
           python -c "import winapi as w, os; i='io.github.canyorg.Alaca'; w.register(i,'Alaca',os.path.abspath('data/alaca.png')); assert w.toast(i,'Süre doldu & <test>','Дела').wait(60)==0; print('ok toast')"
           for l in en tr de ru; do python tools/screenshots.py $l shots/$l; done
       - name: Build the program

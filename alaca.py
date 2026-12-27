@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE))
 import goals as gl  # noqa: E402
 import i18n  # noqa: E402
 from goals import Goal  # noqa: E402
-from i18n import _, add_month, duration, fold, parse, parse_goal, when, when_long  # noqa: E402
+from i18n import _, add_month, duration, fold, parse, parse_goal, past_day, when, when_long  # noqa: E402
 
 CONFIG = (Path(os.environ["LOCALAPPDATA"]) if WINDOWS else
           Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")) / "alaca" / "settings.json"
@@ -65,7 +65,7 @@ if WINDOWS:
     import winapi
 
 APP_ID = "io.github.canyorg.Alaca"
-VERSION = "1.4"
+VERSION = "1.5"
 
 REPEATS = {"": "Never", "daily": "Every day", "weekly": "Every week", "monthly": "Every month"}
 
@@ -629,6 +629,12 @@ def label(text, *classes, **kw):
     return w
 
 
+def finished_at(item, with_day):
+    at = datetime.fromisoformat(item.done_at)
+    day = f"{when(at.date())} " if with_day else ""
+    return _("Finished: {when}", when=f"{day}{at:%H:%M}")
+
+
 class TaskRow(Gtk.ListBoxRow):
     def __init__(self, win, t, show_date=True, show_tag=True):
         super().__init__()
@@ -651,9 +657,12 @@ class TaskRow(Gtk.ListBoxRow):
         meta = Gtk.Box(spacing=12)
         today = date.today()
         late = t.day and not t.done and t.day < today
+        if t.done:
+            meta.append(label(finished_at(t, show_date), "meta"))
         parts = []
-        if t.date and (show_date or late):
-            parts.append(when(t.day, today))
+        if t.date and (show_date or late) and not t.done:
+            day = when(t.day, today)
+            parts.append(_("Left over: {when}", when=day) if late and show_date else day)
         if t.time:
             parts.append(t.time)
         if parts:
@@ -786,6 +795,8 @@ class GoalRow(Gtk.ListBoxRow):
         meta = Gtk.Box(spacing=12)
         if show_period or place == "past":
             meta.append(label(i18n.span(g.period, g.first, g.last), "meta"))
+        if g.done_at and show_period:
+            meta.append(label(finished_at(g, False), "meta"))
         if g.target > 1:
             meta.append(label(_("{n} of {of}", n=g.count, of=g.target), "meta"))
         if g.repeat:
@@ -1269,7 +1280,10 @@ class Window(Adw.ApplicationWindow):
             groups = [("", hit, True, True),
                       (_("Goals"), [g for g in s.goals if q in fold(f"{g.title} {g.note}")], True, True)]
         elif self.view == "today":
-            groups = [("", op, False, True), (_("Finished today"), done, False, True)]
+            iso = today.isoformat()
+            old, new = [t for t in op if t.date < iso], [t for t in op if t.date == iso]
+            groups = [(_("Left over"), old, False, True), (_("Today") if old else "", new, False, True),
+                      (_("Finished today"), done, False, True)]
         elif self.view == "tomorrow":
             groups = [("", tmr, False, True)]
         elif self.view == "soon":
@@ -1284,7 +1298,7 @@ class Window(Adw.ApplicationWindow):
         elif self.view == "done":
             al = sorted([t for t in s.tasks if t.done] + [g for g in s.goals if g.done and g.done_at], key=lambda t: t.done_at, reverse=True)
             for d in dict.fromkeys(t.done_day for t in al):
-                groups.append((when(d, today), [t for t in al if t.done_day == d], False, True))
+                groups.append((past_day(d, today), [t for t in al if t.done_day == d], False, True))
 
         self.close_menu()
         self.list.remove_all()

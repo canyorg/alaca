@@ -10,6 +10,7 @@ A to-do list under a sky that follows the time of day. The sun comes up at 7 in 
 
 - **Just type it.** `Friday 18:30 dinner with Emma #friends !` becomes a task with a date, a time, a tag and a red exclamation mark.
 - **Goals for the week, the month and the year.** `Go running 3x every week` counts to three, and comes back next week. Plan a step for today straight from a goal; finishing it moves the goal forward. What you did not manage can be carried over.
+- **A new day starts by itself.** At midnight tomorrow's tasks become today's, unfinished ones come along under *Left over*, and finished ones move to *Done* with the time you finished them.
 - **Timers.** Right-click a task and give it 10 minutes, an hour or an end time like `17:30`. You get a notice 10 and 5 minutes before the end, then a bell.
 - **Move to tomorrow** with a right-click, and undo it if you change your mind.
 - **Repeating tasks:** every day, every week, every month.
@@ -19,6 +20,8 @@ A to-do list under a sky that follows the time of day. The sun comes up at 7 in 
 
 ![Goals, typing a goal, planning a step for today](docs/en/goals.png)
 
+![Left over from yesterday, finished tasks with their time](docs/en/days.png)
+
 ![Context menu, timer, typing a task](docs/en/features.png)
 
 ## Install
@@ -26,14 +29,14 @@ A to-do list under a sky that follows the time of day. The sun comes up at 7 in 
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.4-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.5-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.4_all.deb
-sudo apt install ./alaca_1.4_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.5_all.deb
+sudo apt install ./alaca_1.5_all.deb
 ```
 
 Ubuntu 22.04 is not supported: its libadwaita (1.1) is too old, Alaca needs 1.5.

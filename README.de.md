@@ -10,6 +10,7 @@ Eine Aufgabenliste unter einem Himmel, der der Uhr folgt. Um 7 geht im Osten die
 
 - **Einfach eintippen.** Aus `Freitag 18:30 Essen mit Jonas #freunde !` wird eine Aufgabe mit Datum, Uhrzeit, Tag und rotem Ausrufezeichen.
 - **Ziele für Woche, Monat und Jahr.** `Jede Woche 3x laufen` zählt bis drei und beginnt nächste Woche von vorn. Plane direkt aus einem Ziel einen Schritt für heute; ist er erledigt, kommt auch das Ziel voran. Was offen bleibt, lässt sich mitnehmen.
+- **Ein neuer Tag beginnt von selbst.** Um Mitternacht werden die Aufgaben von morgen zu denen von heute, Unerledigtes kommt unter *Noch offen* mit, Erledigtes wandert mit Uhrzeit nach *Erledigt*.
 - **Timer.** Rechtsklick auf eine Aufgabe und 10 Minuten, eine Stunde oder ein Ende wie `17:30` wählen. 10 und 5 Minuten vorher kommt ein Hinweis, am Ende klingelt es.
 - Per Rechtsklick **auf morgen verschieben** und bei Bedarf rückgängig machen.
 - **Wiederholungen:** jeden Tag, jede Woche, jeden Monat.
@@ -19,6 +20,8 @@ Eine Aufgabenliste unter einem Himmel, der der Uhr folgt. Um 7 geht im Osten die
 
 ![Ziele, ein Ziel eintippen, einen Schritt für heute planen](docs/de/goals.png)
 
+![Offenes von gestern, Erledigtes mit Uhrzeit](docs/de/days.png)
+
 ![Kontextmenü, Timer, Aufgabe eintippen](docs/de/features.png)
 
 ## Installation
@@ -26,14 +29,14 @@ Eine Aufgabenliste unter einem Himmel, der der Uhr folgt. Um 7 geht im Osten die
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.4-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.5-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.4_all.deb
-sudo apt install ./alaca_1.4_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.5_all.deb
+sudo apt install ./alaca_1.5_all.deb
 ```
 
 Ubuntu 22.04 wird nicht unterstützt: Die libadwaita dort (1.1) ist zu alt, Alaca braucht 1.5.

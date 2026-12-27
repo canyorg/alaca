@@ -124,6 +124,25 @@ def step():
     app.win.plan_step(next(g for g in app.win.store.goals if g.series == "month"))
 
 
+def days():
+    """Yesterday's leftovers, and what was finished when."""
+    reset()
+    s = app.win.store
+    s.tasks[0].date = (date.today() - timedelta(1)).isoformat()
+    for t, (n, clock) in zip(s.tasks[3:6], ((0, "09:12"), (1, "16:40"), (1, "11:05"))):
+        t.done_at = f"{date.today() - timedelta(n)}T{clock}:00"
+
+
+def leftover():
+    days()
+    app.win.refresh()
+
+
+def finished():
+    days()
+    app.win.tabs["done"][0].set_active(True)
+
+
 def save(widget, name):
     paint = Gtk.WidgetPaintable.new(widget)
     w, h = paint.get_intrinsic_width(), paint.get_intrinsic_height()
@@ -144,7 +163,7 @@ def save(widget, name):
 STEPS = [("today", lambda: reset()), ("sunset", lambda: reset(3, at=(18, 5))), ("night", lambda: reset(4, True, at=(22, 10))),
          ("menu", menu), ("alarm", alarm), ("typing", typing),
          ("goals", lambda: reset(view="goals")), ("goals-dark", lambda: reset(view="goals", dark=True, at=(21, 0))),
-         ("planning", planning), ("step", step)]
+         ("planning", planning), ("step", step), ("leftover", leftover), ("finished", finished)]
 
 
 def run(i=0):
