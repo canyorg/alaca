@@ -81,6 +81,7 @@ def reset(done=0, dark=False, view="today", timers=True, at=(10, 20)):
         s.tasks[1].timer_warned = 5
     Adw.StyleManager.get_default().set_color_scheme(
         Adw.ColorScheme.FORCE_DARK if dark else Adw.ColorScheme.FORCE_LIGHT)
+    w.step_of = ""
     w.entry.set_text("")
     w.tabs[view][0].set_active(True)
     w.refresh()

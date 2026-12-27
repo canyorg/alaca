@@ -78,6 +78,11 @@ def check():
     assert [t.title for t in s.today_open()] == ["Rapor", "diş hekimi"] and "Bugün" not in texts(w.list)
     w.tabs["done"][0].set_active(True)
     assert "26 Aralık Cumartesi" in texts(w.list)
+    # a long line of small print must wrap, not widen the window
+    u.i18n.lang = "ru"
+    g = u.Goal("x" * 12, "week", "2026-12-21", 30, 30, True, done_at="2026-12-26T10:00:00")
+    row = u.GoalRow(w, g, True)
+    assert row.measure(Gtk.Orientation.HORIZONTAL, -1)[0] < 330, row.measure(Gtk.Orientation.HORIZONTAL, -1)[0]
     result.append("ok midnight")
 
 

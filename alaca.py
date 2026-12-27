@@ -59,7 +59,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("PangoCairo", "1.0")
 import cairo  # noqa: E402
-from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk, Pango, PangoCairo  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gsk, Gtk, Pango, PangoCairo  # noqa: E402
 
 if WINDOWS:
     import winapi
@@ -629,6 +629,46 @@ def label(text, *classes, **kw):
     return w
 
 
+class Wrap(Gtk.LayoutManager):
+    """Puts the small print side by side and starts a new line when it gets too long."""
+
+    GAP, LINE = 12, 2
+
+    def do_get_request_mode(self, _w):
+        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
+
+    def lines(self, widget, width):
+        out, x, y, high, c = [], 0, 0, 0, widget.get_first_child()
+        while c:
+            if c.should_layout():
+                least, wish = c.measure(Gtk.Orientation.HORIZONTAL, -1)[:2]
+                w = max(least, min(wish, width))
+                h = c.measure(Gtk.Orientation.VERTICAL, w)[1]
+                if x and x + w > width:
+                    x, y, high = 0, y + high + self.LINE, 0
+                out.append((c, x, y, w, h))
+                x, high = x + w + self.GAP, max(high, h)
+            c = c.get_next_sibling()
+        return out, y + high
+
+    def do_measure(self, widget, orientation, for_size):
+        if orientation == Gtk.Orientation.VERTICAL:
+            h = self.lines(widget, for_size if for_size >= 0 else 10 ** 6)[1]
+            return h, h, -1, -1
+        least, wish, c = 0, 0, widget.get_first_child()
+        while c:
+            a, b = c.measure(orientation, -1)[:2]
+            least, wish = max(least, a), wish + b + (self.GAP if wish else 0)
+            c = c.get_next_sibling()
+        return least, wish, -1, -1
+
+    def do_allocate(self, widget, width, _height, _baseline):
+        rtl = widget.get_direction() == Gtk.TextDirection.RTL
+        for c, x, y, w, h in self.lines(widget, width)[0]:
+            c.allocate(w, h, -1, Gsk.Transform().translate(
+                Graphene.Point().init(width - x - w if rtl else x, y)))
+
+
 def finished_at(item, with_day):
     at = datetime.fromisoformat(item.done_at)
     day = f"{when(at.date())} " if with_day else ""
@@ -654,7 +694,7 @@ class TaskRow(Gtk.ListBoxRow):
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, hexpand=True,
                       valign=Gtk.Align.CENTER, margin_top=10, margin_bottom=10, margin_start=4)
         col.append(label(t.title, "title", wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR))
-        meta = Gtk.Box(spacing=12)
+        meta = Gtk.Box(layout_manager=Wrap())
         today = date.today()
         late = t.day and not t.done and t.day < today
         if t.done:
@@ -663,7 +703,7 @@ class TaskRow(Gtk.ListBoxRow):
         if t.date and (show_date or late) and not t.done:
             day = when(t.day, today)
             parts.append(_("Left over: {when}", when=day) if late and show_date else day)
-        if t.time:
+        if t.time and not t.done:
             parts.append(t.time)
         if parts:
             meta.append(label(" ".join(parts), "meta", *(["late"] if late else [])))
@@ -792,7 +832,7 @@ class GoalRow(Gtk.ListBoxRow):
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, hexpand=True, valign=Gtk.Align.CENTER,
                       margin_top=10, margin_bottom=10, margin_start=5)
         col.append(label(g.title, "title", wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR))
-        meta = Gtk.Box(spacing=12)
+        meta = Gtk.Box(layout_manager=Wrap())
         if show_period or place == "past":
             meta.append(label(i18n.span(g.period, g.first, g.last), "meta"))
         if g.done_at and show_period:
