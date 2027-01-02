@@ -22,14 +22,14 @@ Eine Aufgabenliste für Linux und Windows, unter einem Himmel, der der Uhr folgt
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.9-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.9.1-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.9_all.deb
-sudo apt install ./alaca_1.9_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.9.1_all.deb
+sudo apt install ./alaca_1.9.1_all.deb
 ```
 
 Ubuntu 22.04 wird nicht unterstützt, die Systembibliotheken sind zu alt.
@@ -107,7 +107,7 @@ Was du mit **Erledigte löschen** entfernst, fehlt auch im Bericht. Also zuerst 
 
 ### 8. Im Blick behalten
 
-Klick auf die Pinnnadel oben links. Ist sie rot, bleibt Alaca über allen anderen Fenstern, unter Linux auch auf jeder Arbeitsfläche. Ein weiterer Klick löst sie. Verschieben lässt sich das Fenster an jeder Stelle des Himmels.
+Klick auf die Pinnnadel oben links. Ist sie rot, bleibt das Fenster genau an seinem Platz und lässt sich nicht verschieben. Es liegt über allen anderen Fenstern, unter Linux auch auf jeder Arbeitsfläche, und steht nach einem Neustart wieder an derselben Stelle. Zum Verschieben klick die Pinnnadel noch einmal an und zieh das Fenster an einer beliebigen Stelle des Himmels.
 
 Einzeln einstellbar ist das im Menü oben rechts: **Immer im Vordergrund**, **Auf allen Arbeitsflächen anheften** (nur Linux), **Mit dem Rechner starten** und **Sprache**.
 

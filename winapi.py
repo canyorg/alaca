@@ -121,3 +121,20 @@ def set_topmost(on):
 
 def is_topmost():
     return any(user32.GetWindowLongW(h, -20) & 0x8 for h in own_windows())
+
+
+def place():
+    for hwnd in own_windows():
+        r = W.RECT()
+        user32.GetWindowRect(hwnd, C.byref(r))
+        return [r.left, r.top]
+    return []
+
+
+def move(x, y):
+    for hwnd in own_windows():
+        r = W.RECT()
+        user32.GetWindowRect(hwnd, C.byref(r))
+        new = W.RECT(x, y, x + r.right - r.left, y + r.bottom - r.top)
+        if user32.MonitorFromRect(C.byref(new), 0):  # not onto a screen that is gone
+            user32.SetWindowPos(hwnd, None, x, y, 0, 0, 0x0015)  # no size, order or focus

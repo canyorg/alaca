@@ -22,14 +22,14 @@ Linux ve Windows için, gökyüzü saate göre değişen bir yapılacaklar uygul
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.9-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.9.1-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.9_all.deb
-sudo apt install ./alaca_1.9_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.9.1_all.deb
+sudo apt install ./alaca_1.9.1_all.deb
 ```
 
 Ubuntu 22.04 desteklenmiyor, sistem kütüphaneleri çok eski.
@@ -107,7 +107,7 @@ Sağ üstteki menüyü aç, **Rapor al** de ve seç: **Şu ana kadar hepsi**, **
 
 ### 8. Göz önünde tut
 
-Sol üstteki raptiyeye tıkla. Kırmızıysa sabitlidir: Alaca bütün pencerelerin üstünde, Linux'ta ayrıca her çalışma alanında durur. Bırakmak için tekrar tıkla. Pencereyi gökyüzünün herhangi bir yerinden tutup sürükleyebilirsin.
+Sol üstteki raptiyeye tıkla. Kırmızıysa sabitlidir: pencere olduğu yerde kalır, sürüklenmez. Bütün pencerelerin üstünde, Linux'ta ayrıca her çalışma alanında durur. Yeniden açıldığında da aynı yere gelir. Taşımak için raptiyeye tekrar tıkla, sonra pencereyi gökyüzünün herhangi bir yerinden tutup sürükle.
 
 Sağ üstteki menüden ayrı ayrı da ayarlanır: **Her zaman üstte**, **Sabitle (tüm çalışma alanlarında)** (yalnızca Linux), **Bilgisayarla birlikte aç** ve **Dil**.
 

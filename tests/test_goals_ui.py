@@ -103,15 +103,19 @@ def check():
         w.goal_menu(r, 10, 10)
     u.GoalDialog(w, books).save()
     w.shortcuts()
-    # the pushpin and the menu show the same thing, and the sky moves the window
+    # the pushpin holds the window; the menu can change "on top" alone
     if u.WINDOWS or w.x11_id():
         on = lambda: [w.lookup_action(k).get_state().get_boolean() for k in ("above", "sticky")]  # noqa: E731
         w.pin.emit("clicked")
         w.pin.set_active(True)
         w.set_pinned(True)
+        held = lambda: [c.get_propagation_phase() == u.Gtk.PropagationPhase.NONE for c in w.grips]  # noqa: E731
+        assert len(w.grips) >= 4 and all(held()) and u.load_settings()["locked"]  # sky and header bar
         assert on() == [True, True] and w.pin.get_active() and u.load_settings()["above"] and u.load_settings()["x11"]
         w.activate_action("win.above", None)
-        assert on() == [False, True] and not w.pin.get_active()
+        assert on() == [False, True] and w.pin.get_active()
+        w.activate_action("win.pin", None)
+        assert on() == [False, False] and not w.pin.get_active() and not any(held())
         w.activate_action("win.pin", None)
         assert on() == [True, True] and w.pin.get_active()
         w.set_pinned(False)

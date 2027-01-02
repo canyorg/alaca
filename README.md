@@ -22,14 +22,14 @@ A to-do list for Linux and Windows, under a sky that follows the time of day. Th
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.9-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.9.1-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.9_all.deb
-sudo apt install ./alaca_1.9_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.9.1_all.deb
+sudo apt install ./alaca_1.9.1_all.deb
 ```
 
 Ubuntu 22.04 is not supported, its system libraries are too old.
@@ -107,7 +107,7 @@ Tasks you removed with **Clear finished tasks** are gone from the report too, so
 
 ### 8. Keep it in sight
 
-Click the pushpin at the top left. Red means pinned: Alaca stays above every other window, on Linux on every workspace too. Click it again to let go. Drag the window by any part of the sky.
+Click the pushpin at the top left. Red means pinned: the window stays exactly where it is and cannot be dragged, above every other window and, on Linux, on every workspace. It also comes back to that place after a restart. To move it, click the pushpin again and drag the window by any part of the sky.
 
 In the menu at the top right you can also set the parts one by one: **Always on top**, **Pin to all workspaces** (Linux only), **Start with the computer** and **Language**.
 

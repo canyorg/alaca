@@ -30,11 +30,16 @@ CONFIG = (Path(os.environ["LOCALAPPDATA"]) if WINDOWS else
 
 
 def load_settings():
-    out = {"above": False, "sticky": False, "x11": False, "lang": "", "width": 560, "height": 760}
+    out = {"above": False, "sticky": False, "x11": False, "locked": False, "spot": [],
+           "lang": "", "width": 560, "height": 760}
     try:
         raw = json.loads(CONFIG.read_text("utf-8"))
+        if "locked" not in raw and raw.get("x11") and raw.get("above") and raw.get("sticky"):
+            out["locked"] = True  # the pushpin of 1.9 did not hold the window yet
         out.update({k: raw[k] for k in out if type(raw.get(k)) is type(out[k])})
-    except (OSError, ValueError, TypeError):
+        if len(out["spot"]) != 2 or not all(type(n) is int for n in out["spot"]):
+            out["spot"] = []
+    except (OSError, ValueError, TypeError, AttributeError):
         pass
     return out
 
@@ -106,7 +111,7 @@ if WINDOWS:
     import winapi
 
 APP_ID = "io.github.canyorg.Alaca"
-VERSION = "1.9"
+VERSION = "1.9.1"
 
 REPEATS = {"": "Never", "daily": "Every day", "weekly": "Every week", "monthly": "Every month"}
 
@@ -688,36 +693,74 @@ def autostart(on=None):
 
 # ---------------------------------------------------------------- X11
 
-def x11_state(xid, state, on):
-    """Asks the window manager for a _NET_WM_STATE."""
-    import ctypes as C
+class X11:
+    """A short visit to the X server, for what GTK 4 no longer offers."""
 
-    class Msg(C.Structure):
-        _fields_ = [("type", C.c_int), ("serial", C.c_ulong), ("send_event", C.c_int),
-                    ("display", C.c_void_p), ("window", C.c_ulong), ("message_type", C.c_ulong),
-                    ("format", C.c_int), ("data", C.c_long * 5), ("pad", C.c_long * 24)]
+    def __init__(self):
+        import ctypes as C
+        self.C, self.dpy = C, None
+        try:
+            x = self.x = C.CDLL("libX11.so.6")
+        except OSError:
+            return
+        x.XOpenDisplay.restype = C.c_void_p
+        x.XOpenDisplay.argtypes = [C.c_char_p]
+        x.XInternAtom.restype = C.c_ulong
+        x.XInternAtom.argtypes = [C.c_void_p, C.c_char_p, C.c_int]
+        x.XDefaultRootWindow.restype = C.c_ulong
+        x.XDefaultRootWindow.argtypes = [C.c_void_p]
+        x.XSendEvent.argtypes = [C.c_void_p, C.c_ulong, C.c_int, C.c_long, C.c_void_p]
+        x.XChangeProperty.argtypes = [C.c_void_p, C.c_ulong, C.c_ulong, C.c_ulong, C.c_int, C.c_int, C.c_void_p, C.c_int]
+        x.XTranslateCoordinates.argtypes = [C.c_void_p, C.c_ulong, C.c_ulong, C.c_int, C.c_int] + [C.c_void_p] * 3
+        x.XCloseDisplay.argtypes = [C.c_void_p]
+        x.XSync.argtypes = [C.c_void_p, C.c_int]
+        self.dpy = x.XOpenDisplay(None)
 
-    try:
-        x = C.CDLL("libX11.so.6")
-    except OSError:
-        return
-    x.XOpenDisplay.restype = C.c_void_p
-    x.XOpenDisplay.argtypes = [C.c_char_p]
-    x.XInternAtom.restype = C.c_ulong
-    x.XInternAtom.argtypes = [C.c_void_p, C.c_char_p, C.c_int]
-    x.XDefaultRootWindow.restype = C.c_ulong
-    x.XDefaultRootWindow.argtypes = [C.c_void_p]
-    x.XSendEvent.argtypes = [C.c_void_p, C.c_ulong, C.c_int, C.c_long, C.c_void_p]
-    x.XCloseDisplay.argtypes = [C.c_void_p]
-    x.XSync.argtypes = [C.c_void_p, C.c_int]
-    dpy = x.XOpenDisplay(None)
-    if not dpy:
-        return
-    atom = lambda n: x.XInternAtom(dpy, n.encode(), 0)  # noqa: E731
-    ev = Msg(33, 0, 1, dpy, xid, atom("_NET_WM_STATE"), 32, (C.c_long * 5)(int(on), atom(state), 0, 1, 0))
-    x.XSendEvent(dpy, x.XDefaultRootWindow(dpy), 0, (1 << 19) | (1 << 20), C.byref(ev))
-    x.XSync(dpy, 0)
-    x.XCloseDisplay(dpy)
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        if self.dpy:
+            self.x.XSync(self.dpy, 0)
+            self.x.XCloseDisplay(self.dpy)
+
+    def atom(self, name):
+        return self.x.XInternAtom(self.dpy, name.encode(), 0)
+
+    def ask(self, xid, what, *data):
+        """Sends the window manager a request."""
+        C = self.C
+
+        class Msg(C.Structure):
+            _fields_ = [("type", C.c_int), ("serial", C.c_ulong), ("send_event", C.c_int),
+                        ("display", C.c_void_p), ("window", C.c_ulong), ("message_type", C.c_ulong),
+                        ("format", C.c_int), ("data", C.c_long * 5), ("pad", C.c_long * 24)]
+        if self.dpy:
+            ev = Msg(33, 0, 1, self.dpy, xid, self.atom(what), 32, (C.c_long * 5)(*data))
+            self.x.XSendEvent(self.dpy, self.x.XDefaultRootWindow(self.dpy), 0, (1 << 19) | (1 << 20), C.byref(ev))
+
+    def state(self, xid, name, on):
+        if self.dpy:
+            self.ask(xid, "_NET_WM_STATE", int(on), self.atom(name), 0, 1)
+
+    def lock(self, xid, on):
+        """Without the move and resize functions, Super+drag and the keyboard cannot move the window either."""
+        if self.dpy:
+            hints = (self.C.c_long * 5)(3, 8 | 32, 0) if on else (self.C.c_long * 5)(2, 0, 0)
+            kind = self.atom("_MOTIF_WM_HINTS")
+            self.x.XChangeProperty(self.dpy, xid, kind, kind, 32, 0, hints, 5)
+
+    def place(self, xid):
+        if not self.dpy:
+            return []
+        C = self.C
+        px, py, child = C.c_int(), C.c_int(), C.c_ulong()
+        self.x.XTranslateCoordinates(self.dpy, xid, self.x.XDefaultRootWindow(self.dpy), 0, 0,
+                                     C.byref(px), C.byref(py), C.byref(child))
+        return [px.value, py.value]
+
+    def move(self, xid, x, y):
+        self.ask(xid, "_NET_MOVERESIZE_WINDOW", 10 | 1 << 8 | 1 << 9 | 2 << 12, x, y)
 
 
 # ---------------------------------------------------------------- interface
@@ -1240,6 +1283,7 @@ class Window(Adw.ApplicationWindow):
         self.ignore = set()
         self.pending = 0
         self.dead = False
+        self.grips = {}  # gestures that drag the window -> their normal phase
         self.hidden_at = 0
         self.last_day = date.today()
 
@@ -1285,7 +1329,8 @@ class Window(Adw.ApplicationWindow):
         head.append(self.status_lbl)
         self.sky = Sky((self.day_lbl, self.clock_lbl, self.status_lbl))
         top = Gtk.Overlay(child=self.sky)
-        self.pin = Pin(self.app_settings["above"])
+        self.handle = Gtk.WindowHandle(child=top)  # the whole sky moves the window, not just its top
+        self.pin = Pin(self.app_settings["locked"])
         self.pin.connect("clicked", lambda *_args: self.set_pinned(self.pin.get_active()))
         bar.pack_start(self.pin)
         hc = Adw.Clamp(child=head, maximum_size=680, tightening_threshold=680, valign=Gtk.Align.START,
@@ -1396,8 +1441,7 @@ class Window(Adw.ApplicationWindow):
         self.toasts = Adw.ToastOverlay(child=self.stack, vexpand=True)
         strip = Gtk.ScrolledWindow(child=tabs, hscrollbar_policy=Gtk.PolicyType.EXTERNAL,
                                    vscrollbar_policy=Gtk.PolicyType.NEVER)  # never wider than the window
-        # The whole sky moves the window, not just a thin strip at its top.
-        for w in (Gtk.WindowHandle(child=top), self.clamp(strip), self.clamp(rev), self.toasts, self.clamp(bottom)):
+        for w in (self.handle, self.clamp(strip), self.clamp(rev), self.toasts, self.clamp(bottom)):
             main.append(w)
         self.set_content(main)
         slim = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 540px"))
@@ -1407,7 +1451,7 @@ class Window(Adw.ApplicationWindow):
 
         for name, fn in (("clear-done", self.clear_done), ("about", self.about),
                          ("shortcuts", self.shortcuts), ("undo", self.undo),
-                         ("pin", lambda *_a: self.set_pinned(not self.settings["above"])),
+                         ("pin", lambda *_a: self.set_pinned(not self.settings["locked"])),
                          ("hurry", lambda *_a: self.hurry.set_active(not self.hurry.get_active())),
                          ("new", lambda *_: self.entry.grab_focus()),
                          ("find", lambda *_: self.search_btn.set_active(not self.search_btn.get_active()))):
@@ -1451,7 +1495,9 @@ class Window(Adw.ApplicationWindow):
         a.connect("activate", self.on_autostart)
         self.add_action(a)
         # Repeated: right after logging in, the first requests can get lost.
-        self.connect("map", lambda *_args: [GLib.timeout_add(ms, self.apply_pin) for ms in (250, 1500, 5000)])
+        self.connect("map", lambda *_args: [GLib.timeout_add(ms, self.apply_pin) for ms in (40, 250, 1500, 5000)])
+        self.connect("map", lambda *_args: GLib.timeout_add(1200, self.find_spot))
+        self.hold(self.settings["locked"])
         self.connect("close-request", self.on_close)
         self.menu_pop = None
         self.alarms = {}       # task id -> open dialog
@@ -2134,13 +2180,16 @@ class Window(Adw.ApplicationWindow):
         self.change_pins(**{action.get_name(): not action.get_state().get_boolean()})
 
     def set_pinned(self, on):
-        """The pushpin: on top of everything and on every workspace, or neither."""
+        """The pushpin: fixed in its place, on top of everything and on every workspace, or none of it."""
+        self.settings["locked"] = on
+        self.settings["spot"] = self.place() if on else []
         self.change_pins(above=on, sticky=on)
 
     def change_pins(self, **wish):
         on = any(wish.values())
         if on and not WINDOWS and not self.x11_id() and not os.environ.get("DISPLAY"):
             self.toasts.add_toast(Adw.Toast(title=_("Pinning needs XWayland, which is missing here")))
+            self.settings["locked"] = False
             self.show_pin()
             return
         for key, value in wish.items():
@@ -2159,8 +2208,45 @@ class Window(Adw.ApplicationWindow):
             app.quit()
 
     def show_pin(self):
-        self.pin.set_active(self.settings["above"])
-        self.pin.look(self.settings["above"])
+        on = self.settings["locked"]
+        self.pin.set_active(on)
+        self.pin.look(on)
+        self.hold(on)
+
+    def hold(self, on):
+        """Switches dragging by the sky and the header bar off or on."""
+        todo = [self.handle]
+        while todo:
+            w = todo.pop()
+            if isinstance(w, Gtk.WindowHandle):
+                for c in list(w.observe_controllers()):
+                    if isinstance(c, Gtk.Gesture):
+                        if c not in self.grips:
+                            self.grips[c] = c.get_propagation_phase()
+                        c.set_propagation_phase(Gtk.PropagationPhase.NONE if on else self.grips[c])
+            child = w.get_first_child()
+            while child:
+                todo.append(child)
+                child = child.get_next_sibling()
+
+    def find_spot(self):
+        """Pinned before its place could be known (a Wayland window): stay where the desktop put it."""
+        if self.settings["locked"] and not self.settings["spot"] and not self.dead:
+            self.settings["spot"] = self.place()
+            self.save_settings()
+        return False
+
+    def place(self):
+        """Where the window is, or nothing where nobody can tell."""
+        if self.is_maximized() or self.is_fullscreen():
+            return []
+        if WINDOWS:
+            return winapi.place()
+        xid = self.x11_id()
+        if not xid:
+            return []
+        with X11() as x:
+            return x.place(xid)
 
     def on_autostart(self, action, _p):
         try:
@@ -2178,13 +2264,20 @@ class Window(Adw.ApplicationWindow):
         return s.get_xid() if s and hasattr(s, "get_xid") else 0
 
     def apply_pin(self):
+        locked, spot = self.settings["locked"], self.settings["spot"]
         if WINDOWS:
             winapi.set_topmost(self.settings["above"])
+            if locked and spot:
+                winapi.move(*spot)
             return False
         xid = self.x11_id()
         if xid:
-            x11_state(xid, "_NET_WM_STATE_ABOVE", self.settings["above"])
-            x11_state(xid, "_NET_WM_STATE_STICKY", self.settings["sticky"])
+            with X11() as x:
+                x.state(xid, "_NET_WM_STATE_ABOVE", self.settings["above"])
+                x.state(xid, "_NET_WM_STATE_STICKY", self.settings["sticky"])
+                if locked and spot and not self.is_maximized():
+                    x.move(xid, *spot)
+                x.lock(xid, locked)
         return False
 
     # --- report
