@@ -22,14 +22,14 @@ Linux ve Windows için, gökyüzü saate göre değişen bir yapılacaklar uygul
 **Fedora 40+**
 
 ```bash
-sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.8-1.noarch.rpm
+sudo dnf install https://github.com/canyorg/alaca/raw/main/dist/alaca-1.9-1.noarch.rpm
 ```
 
 **Ubuntu 24.04, 25.10, 26.04**
 
 ```bash
-wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.8_all.deb
-sudo apt install ./alaca_1.8_all.deb
+wget https://github.com/canyorg/alaca/raw/main/dist/alaca_1.9_all.deb
+sudo apt install ./alaca_1.9_all.deb
 ```
 
 Ubuntu 22.04 desteklenmiyor, sistem kütüphaneleri çok eski.
@@ -107,7 +107,9 @@ Sağ üstteki menüyü aç, **Rapor al** de ve seç: **Şu ana kadar hepsi**, **
 
 ### 8. Göz önünde tut
 
-Sağ üstteki menüde: **Her zaman üstte**, **Sabitle (tüm çalışma alanlarında)** (yalnızca Linux), **Bilgisayarla birlikte aç** ve **Dil**.
+Sol üstteki raptiyeye tıkla. Kırmızıysa sabitlidir: Alaca bütün pencerelerin üstünde, Linux'ta ayrıca her çalışma alanında durur. Bırakmak için tekrar tıkla. Pencereyi gökyüzünün herhangi bir yerinden tutup sürükleyebilirsin.
+
+Sağ üstteki menüden ayrı ayrı da ayarlanır: **Her zaman üstte**, **Sabitle (tüm çalışma alanlarında)** (yalnızca Linux), **Bilgisayarla birlikte aç** ve **Dil**.
 
 ## Neler yazabilirsin
 
@@ -130,6 +132,7 @@ Alaca hangi dile ayarlıysa o dili anlar.
 | Ctrl+N | Yeni iş |
 | Ctrl+F | Ara |
 | Ctrl+U | Acil yap |
+| Ctrl+P | Ekrana sabitle |
 | Alt+1–6 | Görünüm değiştir |
 | Shift+F10 | Seçili işin menüsü |
 | Delete | Seçili işi sil |

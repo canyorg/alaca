@@ -103,6 +103,20 @@ def check():
         w.goal_menu(r, 10, 10)
     u.GoalDialog(w, books).save()
     w.shortcuts()
+    # the pushpin and the menu show the same thing, and the sky moves the window
+    if u.WINDOWS or w.x11_id():
+        on = lambda: [w.lookup_action(k).get_state().get_boolean() for k in ("above", "sticky")]  # noqa: E731
+        w.pin.emit("clicked")
+        w.pin.set_active(True)
+        w.set_pinned(True)
+        assert on() == [True, True] and w.pin.get_active() and u.load_settings()["above"] and u.load_settings()["x11"]
+        w.activate_action("win.above", None)
+        assert on() == [False, True] and not w.pin.get_active()
+        w.activate_action("win.pin", None)
+        assert on() == [True, True] and w.pin.get_active()
+        w.set_pinned(False)
+        assert on() == [False, False] and not u.load_settings()["above"]
+    assert w.sky.get_ancestor(u.Gtk.WindowHandle)
     pdf = Path(home) / "r.pdf"
     w.save_report(str(pdf), u.report.collect(s))
     assert pdf.read_bytes().startswith(b"%PDF")

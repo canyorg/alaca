@@ -1,5 +1,5 @@
 Name:           alaca
-Version:        1.8
+Version:        1.9
 Release:        1
 Summary:        To-do list under a sky that follows the time of day
 License:        MIT AND OFL-1.1

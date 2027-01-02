@@ -49,6 +49,8 @@ T = {
     "Always on top": ("Her zaman üstte", "Immer im Vordergrund", "Поверх всех окон"),
     "Pin to all workspaces": ("Sabitle (tüm çalışma alanlarında)", "Auf allen Arbeitsflächen anheften",
                               "Закрепить на всех рабочих столах"),
+    "Pin to the screen": ("Ekrana sabitle", "Am Bildschirm anheften", "Закрепить на экране"),
+    "Unpin": ("Sabitlemeyi kaldır", "Lösen", "Открепить"),
     "Language": ("Dil", "Sprache", "Язык"),
     "System language": ("Sistem dili", "Systemsprache", "Язык системы"),
     "Clear finished tasks": ("Bitenleri temizle", "Erledigte löschen", "Удалить сделанные"),

@@ -30,7 +30,7 @@ CONFIG = (Path(os.environ["LOCALAPPDATA"]) if WINDOWS else
 
 
 def load_settings():
-    out = {"above": False, "sticky": False, "lang": "", "width": 560, "height": 760}
+    out = {"above": False, "sticky": False, "x11": False, "lang": "", "width": 560, "height": 760}
     try:
         raw = json.loads(CONFIG.read_text("utf-8"))
         out.update({k: raw[k] for k in out if type(raw.get(k)) is type(out[k])})
@@ -47,11 +47,50 @@ def save_settings(d):
 # A Wayland app cannot put itself on top; an X11 one (XWayland) can.
 # So when the setting is on, choose X11 before GTK is loaded.
 _s = load_settings()
-if (_s["above"] or _s["sticky"]) and not WINDOWS and os.environ.get("DISPLAY") and not os.environ.get("GDK_BACKEND"):
+if (_s["above"] or _s["sticky"] or _s["x11"]) and not WINDOWS and os.environ.get("DISPLAY") and not os.environ.get("GDK_BACKEND"):
     os.environ["GDK_BACKEND"] = "x11,*"
     FORCED_X11 = True
 else:
     FORCED_X11 = False
+
+
+def wait_for_window_manager(seconds=12):
+    """Started with the computer, Alaca can be faster than the desktop. GTK then finds no window
+    manager: the window lands under the top panel, cannot be dragged properly and is not pinned."""
+    import ctypes as C
+    try:
+        x = C.CDLL("libX11.so.6")
+    except OSError:
+        return
+    x.XOpenDisplay.restype = C.c_void_p
+    x.XOpenDisplay.argtypes = [C.c_char_p]
+    x.XDefaultRootWindow.restype = C.c_ulong
+    x.XDefaultRootWindow.argtypes = [C.c_void_p]
+    x.XInternAtom.restype = C.c_ulong
+    x.XInternAtom.argtypes = [C.c_void_p, C.c_char_p, C.c_int]
+    x.XGetWindowProperty.argtypes = [C.c_void_p, C.c_ulong, C.c_ulong, C.c_long, C.c_long, C.c_int, C.c_ulong] + [C.c_void_p] * 5
+    x.XFree.argtypes = x.XCloseDisplay.argtypes = [C.c_void_p]
+    end, dpy = clock.monotonic() + seconds, None
+    while clock.monotonic() < end:
+        dpy = dpy or x.XOpenDisplay(None)
+        if dpy:
+            kind, size, count, more, data = C.c_ulong(), C.c_int(), C.c_ulong(), C.c_ulong(), C.POINTER(C.c_ulong)()
+            x.XGetWindowProperty(dpy, x.XDefaultRootWindow(dpy), x.XInternAtom(dpy, b"_NET_SUPPORTED", 0), 0, 1024, 0, 4,
+                                 C.byref(kind), C.byref(size), C.byref(count), C.byref(more), C.byref(data))
+            known = data[:count.value] if data else []
+            if data:
+                x.XFree(data)
+            if x.XInternAtom(dpy, b"_NET_WM_MOVERESIZE", 0) in known:
+                break
+        clock.sleep(0.1)
+    if dpy:
+        x.XCloseDisplay(dpy)
+
+
+# Only inside a desktop: a bare X server, as in the tests, never gets a window manager.
+if os.environ.get("XDG_CURRENT_DESKTOP") and os.environ.get("DISPLAY") and (
+        FORCED_X11 or not os.environ.get("WAYLAND_DISPLAY")):
+    wait_for_window_manager()
 
 import gi  # noqa: E402
 
@@ -67,7 +106,7 @@ if WINDOWS:
     import winapi
 
 APP_ID = "io.github.canyorg.Alaca"
-VERSION = "1.8"
+VERSION = "1.9"
 
 REPEATS = {"": "Never", "daily": "Every day", "weekly": "Every week", "monthly": "Every month"}
 
@@ -335,7 +374,7 @@ def smooth(a, b, x):
 class Sky(Gtk.Widget):
     """The sky at this time of day: sunrise at 7 on the left, sunset at 19 on the right."""
 
-    HEIGHT = 236
+    HEIGHT = 246
 
     def __init__(self, title=(), at=None):
         super().__init__(hexpand=True)
@@ -416,7 +455,7 @@ class Sky(Gtk.Widget):
                     (hour - SUNSET) % 24 / (24 - SUNSET + SUNRISE), w, h, text + 34)
         if night > 0:
             for sx, sy, r, a in self.stars:
-                if sx * w < text + 12 and 30 < sy * h < 146:  # keep the sky behind the title clear
+                if sx * w < text + 12 and 38 < sy * h < 156:  # keep the sky behind the title clear
                     continue
                 if not up and math.hypot(sx * w - x, sy * h - y) < 27:  # no stars through the dark side of the moon
                     continue
@@ -528,6 +567,8 @@ window.alaca { background: $ground; color: $ink; }
 .alaca headerbar.skybar windowcontrols button:hover > image { background-color: alpha(white, .3); }
 .alaca headerbar.skybar button:focus-visible { outline-color: white; }
 
+.pin, .pin:checked { background: none; box-shadow: none; padding: 4px; min-width: 26px; min-height: 26px; }
+.pin:hover { background: alpha(white, .16); }
 .day { font-family: $display;
        font-weight: 700; font-size: 41px; letter-spacing: -1px; color: white; }
 .status { font-size: 16px; font-weight: 600; color: white; }
@@ -855,6 +896,51 @@ class TaskRow(Gtk.ListBoxRow):
                 self.countdown.add_css_class("last")
 
 
+class Pin(Gtk.ToggleButton):
+    """A pushpin at the top left: red while the window stays on the screen, pale otherwise."""
+
+    def __init__(self, on):
+        super().__init__(active=on, valign=Gtk.Align.CENTER, margin_start=8)
+        self.add_css_class("pin")
+        self.area = Gtk.DrawingArea(content_width=26, content_height=26)
+        self.area.set_draw_func(self.draw)
+        self.set_child(self.area)
+        self.look(on)
+
+    def look(self, on):
+        name = _("Unpin") if on else _("Pin to the screen")
+        self.set_tooltip_text(f"{name} (Ctrl+P)")
+        self.update_property([Gtk.AccessibleProperty.LABEL], [name])
+        self.area.queue_draw()
+
+    def draw(self, _a, cr, _w, _h):
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        on = self.get_active()
+        if on:
+            cr.set_source_rgba(0, 0, 0, 0.28)  # its shadow on the sky
+            cr.set_line_width(2)
+            cr.move_to(6.5, 22.5)
+            cr.line_to(15, 19)
+            cr.stroke()
+        cr.set_source_rgba(0.86, 0.88, 0.93, 1 if on else 0.6)
+        cr.set_line_width(2)
+        cr.move_to(6, 22.5)
+        cr.line_to(10.4, 15.2)
+        cr.stroke()
+        ball = cairo.RadialGradient(13, 6.8, 0.8, 14.6, 9.6, 8.6)
+        if on:
+            ball.add_color_stop_rgb(0, 1, 0.72, 0.68)
+            ball.add_color_stop_rgb(0.28, 0.95, 0.22, 0.24)
+            ball.add_color_stop_rgb(1, 0.66, 0.04, 0.12)
+        else:  # not in use: the same pin, drained of its colour
+            ball.add_color_stop_rgba(0, 1, 1, 1, 0.95)
+            ball.add_color_stop_rgba(0.3, 1, 1, 1, 0.7)
+            ball.add_color_stop_rgba(1, 1, 1, 1, 0.35)
+        cr.set_source(ball)
+        cr.arc(14.6, 9.6, 7.4, 0, math.tau)
+        cr.fill()
+
+
 class Ring(Gtk.Button):
     """Shows how far a goal is; a click adds one, a click on a full ring takes it back."""
 
@@ -1142,7 +1228,7 @@ class Window(Adw.ApplicationWindow):
     PAGE = 150  # rows shown at once; whole days, so a few more
 
     def __init__(self, app):
-        size = load_settings()
+        size = self.app_settings = load_settings()
         super().__init__(application=app, title="Alaca", default_width=max(400, size["width"]),
                          default_height=max(480, size["height"]))
         self.limit = self.PAGE
@@ -1192,13 +1278,16 @@ class Window(Adw.ApplicationWindow):
         self.day_lbl = label("", "day")
         self.status_lbl = label("", "status")
         head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_start=22, margin_end=22,
-                       margin_top=36, valign=Gtk.Align.START)
+                       margin_top=44, valign=Gtk.Align.START)
         self.clock_lbl = label("", "clock")
         head.append(self.day_lbl)
         head.append(self.clock_lbl)
         head.append(self.status_lbl)
         self.sky = Sky((self.day_lbl, self.clock_lbl, self.status_lbl))
         top = Gtk.Overlay(child=self.sky)
+        self.pin = Pin(self.app_settings["above"])
+        self.pin.connect("clicked", lambda *_args: self.set_pinned(self.pin.get_active()))
+        bar.pack_start(self.pin)
         hc = Adw.Clamp(child=head, maximum_size=680, tightening_threshold=680, valign=Gtk.Align.START,
                        can_target=False)
         top.add_overlay(hc)
@@ -1307,7 +1396,8 @@ class Window(Adw.ApplicationWindow):
         self.toasts = Adw.ToastOverlay(child=self.stack, vexpand=True)
         strip = Gtk.ScrolledWindow(child=tabs, hscrollbar_policy=Gtk.PolicyType.EXTERNAL,
                                    vscrollbar_policy=Gtk.PolicyType.NEVER)  # never wider than the window
-        for w in (top, self.clamp(strip), self.clamp(rev), self.toasts, self.clamp(bottom)):
+        # The whole sky moves the window, not just a thin strip at its top.
+        for w in (Gtk.WindowHandle(child=top), self.clamp(strip), self.clamp(rev), self.toasts, self.clamp(bottom)):
             main.append(w)
         self.set_content(main)
         slim = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 540px"))
@@ -1317,6 +1407,7 @@ class Window(Adw.ApplicationWindow):
 
         for name, fn in (("clear-done", self.clear_done), ("about", self.about),
                          ("shortcuts", self.shortcuts), ("undo", self.undo),
+                         ("pin", lambda *_a: self.set_pinned(not self.settings["above"])),
                          ("hurry", lambda *_a: self.hurry.set_active(not self.hurry.get_active())),
                          ("new", lambda *_: self.entry.grab_focus()),
                          ("find", lambda *_: self.search_btn.set_active(not self.search_btn.get_active()))):
@@ -1338,7 +1429,7 @@ class Window(Adw.ApplicationWindow):
         a = Gio.SimpleAction.new("t-timer", GLib.VariantType("(si)"))
         a.connect("activate", lambda _a, v: self.with_task(v[0], lambda t: self.set_timer(t, v[1] * 60)))
         self.add_action(a)
-        self.settings = load_settings()
+        self.settings = self.app_settings
         for name, fn in (("g-step", self.plan_step), ("g-less", lambda g: self.count_goal(g, -1)),
                          ("g-more", lambda g: self.count_goal(g, 1)), ("g-now", lambda g: self.move_goal(g, 0)),
                          ("g-next", lambda g: self.move_goal(g, 1)), ("g-delete", self.delete_goal),
@@ -1359,7 +1450,8 @@ class Window(Adw.ApplicationWindow):
         a = Gio.SimpleAction.new_stateful("autostart", None, GLib.Variant("b", autostart()))
         a.connect("activate", self.on_autostart)
         self.add_action(a)
-        self.connect("map", lambda *_: GLib.timeout_add(250, self.apply_pin))
+        # Repeated: right after logging in, the first requests can get lost.
+        self.connect("map", lambda *_args: [GLib.timeout_add(ms, self.apply_pin) for ms in (250, 1500, 5000)])
         self.connect("close-request", self.on_close)
         self.menu_pop = None
         self.alarms = {}       # task id -> open dialog
@@ -2039,13 +2131,25 @@ class Window(Adw.ApplicationWindow):
     # --- on top and pinned
 
     def on_pin(self, action, _p):
-        key, on = action.get_name(), not action.get_state().get_boolean()
+        self.change_pins(**{action.get_name(): not action.get_state().get_boolean()})
+
+    def set_pinned(self, on):
+        """The pushpin: on top of everything and on every workspace, or neither."""
+        self.change_pins(above=on, sticky=on)
+
+    def change_pins(self, **wish):
+        on = any(wish.values())
         if on and not WINDOWS and not self.x11_id() and not os.environ.get("DISPLAY"):
             self.toasts.add_toast(Adw.Toast(title=_("Pinning needs XWayland, which is missing here")))
+            self.show_pin()
             return
-        action.set_state(GLib.Variant("b", on))
-        self.settings[key] = on
+        for key, value in wish.items():
+            self.lookup_action(key).set_state(GLib.Variant("b", value))
+            self.settings[key] = value
+        if on:
+            self.settings["x11"] = True  # from now on start on X11, so that later clicks need no restart
         self.save_settings()
+        self.show_pin()
         if WINDOWS or self.x11_id():
             self.apply_pin()
             GLib.timeout_add(300, self.apply_pin)  # the first request can get lost
@@ -2053,6 +2157,10 @@ class Window(Adw.ApplicationWindow):
             app = self.get_application()
             app.restart = True
             app.quit()
+
+    def show_pin(self):
+        self.pin.set_active(self.settings["above"])
+        self.pin.look(self.settings["above"])
 
     def on_autostart(self, action, _p):
         try:
@@ -2160,7 +2268,7 @@ class Window(Adw.ApplicationWindow):
     def shortcuts(self, *_args):
         page = Adw.PreferencesPage()
         g = Adw.PreferencesGroup()
-        for name, keys in ((_("New task"), "Ctrl N"), (_("Mark as urgent"), "Ctrl U"), (_("Search"), "Ctrl F"), (_("Undo delete or move"), "Ctrl Shift Z"),
+        for name, keys in ((_("New task"), "Ctrl N"), (_("Mark as urgent"), "Ctrl U"), (_("Pin to the screen"), "Ctrl P"), (_("Search"), "Ctrl F"), (_("Undo delete or move"), "Ctrl Shift Z"),
                            (_("Switch view"), "Alt 1–6"), (_("Menu of selected task"), "Shift F10"),
                            (_("Delete selected task"), "Delete"), (_("Quit"), "Ctrl Q")):
             r = Adw.ActionRow(title=name)
@@ -2216,7 +2324,7 @@ class App(Adw.Application):
             a = Gio.SimpleAction.new(f"alarm-{resp}", GLib.VariantType("s"))
             a.connect("activate", lambda _a, v, x=resp: self.win and self.win.answer(v.get_string(), x))
             self.add_action(a)
-        for act, key in (("app.quit", "<Ctrl>q"), ("win.new", "<Ctrl>n"), ("win.hurry", "<Ctrl>u"), ("win.find", "<Ctrl>f"),
+        for act, key in (("app.quit", "<Ctrl>q"), ("win.new", "<Ctrl>n"), ("win.hurry", "<Ctrl>u"), ("win.pin", "<Ctrl>p"), ("win.find", "<Ctrl>f"),
                          ("win.undo", "<Ctrl><Shift>z"), *((f"win.view{i}", f"<Alt>{i}") for i in range(1, 7))):
             self.set_accels_for_action(act, [key])
 
