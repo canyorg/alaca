@@ -40,7 +40,7 @@ $data = "$env:LOCALAPPDATA\alaca"
 New-Item -ItemType Directory -Force $data | Out-Null
 $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 $today = Get-Date -Format "yyyy-MM-dd"
-$json = '{"version":1,"tasks":[{"title":"Timer test","date":"' + $today + '","timer_end":' + ($now + 25) + ',"timer_total":900},{"title":"Other","date":"' + $today + '","important":true}]}'
+$json = '{"version":1,"tasks":[{"title":"Timer test","date":"' + $today + '","timer_end":' + ($now + 50) + ',"timer_total":900},{"title":"Other","date":"' + $today + '","important":true}]}'
 [IO.File]::WriteAllText("$data\tasks.json", $json)
 [IO.File]::WriteAllText("$data\settings.json", '{"above":true,"sticky":false,"lang":"de"}')
 
@@ -60,7 +60,9 @@ Start-Sleep 2
 $p.Refresh()
 Check (-not $p.HasExited) "closing with a timer keeps it running"
 Check (-not [W]::Open($p.Id)) "closing with a timer hides the window"
-Start-Sleep 20
+$left = $now + 50 - [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+Check ($left -gt 0) "the timer was still running meanwhile ($left s left)"
+Start-Sleep ($left + 5)
 $p.Refresh()
 Check ([W]::Open($p.Id)) "window comes back when the time is up"
 Shot "alarm"
